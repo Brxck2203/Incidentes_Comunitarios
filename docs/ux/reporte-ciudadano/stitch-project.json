@@ -1,0 +1,78 @@
+{
+  "projectName": "projects/16102505391925095255",
+  "projectId": "16102505391925095255",
+  "title": "Reporte Ciudadano – Reportar",
+  "stitchUrl": "https://stitch.withgoogle.com/projects/16102505391925095255",
+  "designSystem": {
+    "name": "assets/5de2ed39257d44e5906337e340b3e1b1",
+    "displayName": "Reporte Ciudadano Civic Utility",
+    "palette": {
+      "primary": "#123f73",
+      "secondaryInk": "#0f1e36",
+      "recordingError": "#b91c1c",
+      "warningAmber": "#b45309",
+      "successGreen": "#15803d",
+      "canvas": "#f3f6fa",
+      "surface": "#ffffff"
+    }
+  },
+  "screens": [
+    {
+      "state": "A",
+      "title": "Reporte Ciudadano - Inicio Rápido",
+      "deviceType": "MOBILE",
+      "screenId": "a4a3611bba5b4e9ba54890c2afe6ac0b",
+      "screenshot": "capturas/A-inicio-movil.png",
+      "referenceHtml": "referencia-stitch/A-inicio-movil.html"
+    },
+    {
+      "state": "B",
+      "title": "Reporte Ciudadano - Grabando Voz",
+      "deviceType": "MOBILE",
+      "screenId": "360cc393d22a442c88bf42eea2ce9edc",
+      "screenshot": "capturas/B-grabando-movil.png"
+    },
+    {
+      "state": "C",
+      "title": "Reporte Ciudadano - Evidencia Agregada",
+      "deviceType": "MOBILE",
+      "screenId": "6a517a7f330d4231a1e0923c3757a2fa",
+      "screenshot": "capturas/C-evidencia-agregada-movil.png"
+    },
+    {
+      "state": "D",
+      "title": "Reporte Ciudadano - Enviando Reporte",
+      "deviceType": "MOBILE",
+      "screenId": "b7ff58f16d0f41c1b85630aecd4d4ad8",
+      "screenshot": "capturas/D-enviando-movil.png"
+    },
+    {
+      "state": "E",
+      "title": "Reporte Ciudadano - Reporte Cercano",
+      "deviceType": "MOBILE",
+      "screenId": "074815a273c8478897b4ac126e8a8a9f",
+      "screenshot": "capturas/E-reporte-cercano-movil.png"
+    },
+    {
+      "state": "F",
+      "title": "Reporte Ciudadano - Permiso Denegado",
+      "deviceType": "MOBILE",
+      "screenId": "9dbf7d1ca26a4307a824567f82d4a0f7",
+      "screenshot": "capturas/F-error-permiso-movil.png"
+    },
+    {
+      "state": "G",
+      "title": "Reporte Ciudadano - ¡Enviado!",
+      "deviceType": "MOBILE",
+      "screenId": "87740552c85349ab913bdb1f8da1e93a",
+      "screenshot": "capturas/G-exito-enviado-movil.png"
+    },
+    {
+      "state": "H",
+      "title": "Reporte Ciudadano - Reportar (Escritorio)",
+      "deviceType": "DESKTOP",
+      "screenId": "6228377f461c4b02ae9309f6a1f65dd7",
+      "screenshot": "capturas/H-variante-escritorio.png"
+    }
+  ]
+}

@@ -60,3 +60,8 @@ La corrección del último `main` restaura la alerta de duplicidad, las confirma
 ## Gestión municipal local — HU-11, HU-12 y HU-13
 
 Recepción coordina filtros, lista y mapa, y permite registrar decisiones municipales con trazabilidad local. Las reglas de transición, los límites del catálogo geográfico y los alcances de la respuesta ciudadana se documentan en [`docs/gestion-municipal.md`](docs/gestion-municipal.md).
+
+
+## UX del reporte
+
+La rama `feature/ux-mejorada-reporte-ciudadano` simplifica el apartado **Reportar**, el aviso de reporte cercano y la tarjeta posterior al envío para aplicar la prueba de concepto móvil al aire libre: dos acciones protagonistas (**Voz** y **Foto**), categorías en chips con ícono, vista previa con opción de quitar adjuntos y **un único botón fijo Enviar**. Las decisiones de diseño, el enlace y capturas de Google Stitch, el mapa antes/después de textos y los pendientes de validación física en dispositivos reales se documentan en [`docs/ux/reporte-ciudadano/README.md`](docs/ux/reporte-ciudadano/README.md).
