@@ -1,44 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import useAudioRecorder from '../hooks/useAudioRecorder.js';
-import { categories, createReport, findPotentialDuplicates, getCurrentReporterId, validatePhotos } from '../services/reportRepository.js';
+import { createReport, findPotentialDuplicates, getCurrentReporterId, validatePhotos } from '../services/reportRepository.js';
 import DuplicateWarning from '../components/DuplicateWarning.jsx';
 import { getCurrentPosition } from '../services/geolocation.js';
-import Evidence from '../components/Evidence.jsx';
 import {
   DEFAULT_MAX_PHOTOS_PER_REPORT,
   isCombinedEvidenceEnabled,
   uiCopy,
 } from '../constants/uiCopy.js';
 import { triggerUxFeedback } from '../services/uxFeedback.js';
-
-function MicrophoneIcon() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-      <line x1="12" y1="19" x2="12" y2="22" />
-      <line x1="8" y1="22" x2="16" y2="22" />
-    </svg>
-  );
-}
-
-function CameraIcon() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-      <circle cx="12" cy="13" r="4" />
-    </svg>
-  );
-}
-
-function StopIcon() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <rect x="6" y="6" width="12" height="12" rx="2" />
-    </svg>
-  );
-}
+import { PinIcon } from '../components/icons.jsx';
+import CaptureActions from '../components/report/CaptureActions.jsx';
+import CategoryPicker from '../components/report/CategoryPicker.jsx';
+import RecordingPanel from '../components/report/RecordingPanel.jsx';
+import EvidenceList from '../components/report/EvidenceList.jsx';
+import ErrorBanner from '../components/report/ErrorBanner.jsx';
+import SendBar from '../components/report/SendBar.jsx';
 
 function getTimestamp() {
   return new Date().toISOString();
@@ -94,7 +72,7 @@ export default function HomePage() {
     publishing.current = true;
     setBusy(true);
     setError('');
-    setStatusNotice(options.stopReason === 'timeout' ? uiCopy.home.recordingTimeoutNotice : '');
+    setStatusNotice('');
     const currentDraft = draftRef.current;
     const snapshot = {
       ...currentDraft,
@@ -148,7 +126,20 @@ export default function HomePage() {
   }
 
   const voice = useAudioRecorder({
-    onTimeout: (recordedBlob) => publishReport({ audioBlob: recordedBlob, stopReason: 'timeout' }),
+    onTimeout: (recordedBlob) => {
+      if (!active.current) return;
+      if (recordedBlob?.size) {
+        updateDraft({
+          ...draftRef.current,
+          mode: draftRef.current.photos.length ? 'combined' : 'voice',
+          audio: recordedBlob,
+          capturedAt: draftRef.current.capturedAt || getTimestamp(),
+        });
+        setStatusNotice('Nota lista (60 s).');
+      } else {
+        setError(uiCopy.home.emptyVoiceError);
+      }
+    },
   });
 
   async function handleCameraCapture(event) {
@@ -165,7 +156,7 @@ export default function HomePage() {
         const currentPhotos = draftRef.current.photos || [];
         const remainingSlots = DEFAULT_MAX_PHOTOS_PER_REPORT - currentPhotos.length;
         if (remainingSlots <= 0) {
-          setStatusNotice(uiCopy.home.maxPhotosReachedNotice(DEFAULT_MAX_PHOTOS_PER_REPORT));
+          setStatusNotice(`Máximo ${DEFAULT_MAX_PHOTOS_PER_REPORT} fotos.`);
           return;
         }
         const incoming = Array.from(files).slice(0, remainingSlots);
@@ -186,7 +177,6 @@ export default function HomePage() {
         }
         if (validNewPhotos.length > 0) {
           const nextPhotos = [...currentPhotos, ...validNewPhotos];
-          const hadPriorEvidence = hasEvidence(draftRef.current);
           updateDraft({
             mode: draftRef.current.audio?.size ? 'combined' : 'photo',
             audio: draftRef.current.audio,
@@ -195,20 +185,17 @@ export default function HomePage() {
           });
           setStatusNotice(
             nextPhotos.length >= DEFAULT_MAX_PHOTOS_PER_REPORT
-              ? uiCopy.home.maxPhotosReachedNotice(DEFAULT_MAX_PHOTOS_PER_REPORT)
+              ? `Máximo ${DEFAULT_MAX_PHOTOS_PER_REPORT} fotos.`
               : '',
           );
           if (firstFailure) {
-            setError(uiCopy.home.partialPhotoError(firstFailure.name, firstFailure.reason));
+            setError(firstFailure.reason);
             return;
           }
           setError('');
-          // Si era la primera foto sola y no había otra evidencia previa, conserva el flujo rápido de 2 toques
-          if (!hadPriorEvidence && nextPhotos.length === 1) {
-            await publishReport();
-          }
+          triggerUxFeedback('action');
         } else if (firstFailure) {
-          setError(uiCopy.home.partialPhotoError(firstFailure.name, firstFailure.reason));
+          setError(firstFailure.reason);
         }
         return;
       }
@@ -220,7 +207,7 @@ export default function HomePage() {
         updateDraft({ mode: 'photo', audio: null, photos: selected, capturedAt: getTimestamp() });
         setError('');
         setStatusNotice('');
-        await publishReport();
+        triggerUxFeedback('action');
       }
     } catch (failure) {
       if (active.current) setError(failure.message);
@@ -232,7 +219,7 @@ export default function HomePage() {
   function openCamera() {
     if (!active.current || publishing.current || busy || voice.starting || voice.recording || pendingReport) return;
     if (combinedEnabled && draftRef.current.photos.length >= DEFAULT_MAX_PHOTOS_PER_REPORT) {
-      setStatusNotice(uiCopy.home.maxPhotosReachedNotice(DEFAULT_MAX_PHOTOS_PER_REPORT));
+      setStatusNotice(`Máximo ${DEFAULT_MAX_PHOTOS_PER_REPORT} fotos.`);
       return;
     }
     cameraInputRef.current?.click();
@@ -241,26 +228,26 @@ export default function HomePage() {
   async function handleMicClick() {
     if (publishing.current || busy || voice.starting || pendingReport) return;
     if (voice.recording) {
-      await publishReport({ stopReason: 'send' });
-    } else {
-      if (combinedEnabled) {
-        if (draftRef.current.audio?.size && !window.confirm(uiCopy.home.replaceAudioConfirm)) return;
-        updateDraft({
-          mode: draftRef.current.photos.length ? 'combined' : 'voice',
-          audio: null,
-          photos: [...draftRef.current.photos],
-          capturedAt: draftRef.current.capturedAt || getTimestamp(),
-        });
-      } else {
-        if (hasEvidence(draftRef.current)
-          && !window.confirm(uiCopy.home.replaceAudioConfirm)) return;
-        updateDraft({ mode: 'voice', audio: null, photos: [], capturedAt: getTimestamp() });
-      }
-      setError('');
-      setStatusNotice('');
-      triggerUxFeedback('record');
-      await voice.start();
+      await stopForReview();
+      return;
     }
+    if (combinedEnabled) {
+      if (draftRef.current.audio?.size && !window.confirm('¿Reemplazar tu nota de voz actual?')) return;
+      updateDraft({
+        mode: draftRef.current.photos.length ? 'combined' : 'voice',
+        audio: null,
+        photos: [...draftRef.current.photos],
+        capturedAt: draftRef.current.capturedAt || getTimestamp(),
+      });
+    } else {
+      if (hasEvidence(draftRef.current)
+        && !window.confirm('¿Reemplazar la evidencia actual por una nota de voz?')) return;
+      updateDraft({ mode: 'voice', audio: null, photos: [], capturedAt: getTimestamp() });
+    }
+    setError('');
+    setStatusNotice('');
+    triggerUxFeedback('record');
+    await voice.start();
   }
 
   async function stopForReview() {
@@ -286,6 +273,7 @@ export default function HomePage() {
       mode: draftRef.current.photos.length ? 'photo' : null,
       audio: null,
     });
+    setStatusNotice('');
   }
 
   function removeDraftPhoto(indexToRemove) {
@@ -299,228 +287,91 @@ export default function HomePage() {
     setStatusNotice('');
   }
 
-  function discardAndRestartRecording() {
-    if (busy || publishing.current) return;
-    voice.discard();
-    updateDraft(EMPTY_DRAFT);
-    setError('');
-    setStatusNotice(uiCopy.home.discardedRecordingNotice);
-  }
-
-  const progressPercent = Math.max(0, Math.min(100, Math.round(((60 - voice.seconds) / 60) * 100)));
   const activeError = error || voice.error;
+  const evidenceReady = hasEvidence(draft);
+  const showSendBar = !pendingReport && (evidenceReady || voice.recording || busy);
+  const maxPhotosReached = combinedEnabled && draft.photos.length >= DEFAULT_MAX_PHOTOS_PER_REPORT;
 
   return (
-    <section aria-labelledby="capture-title">
-      <p className="eyebrow">{uiCopy.home.eyebrow}</p>
-      <h1 id="capture-title">{uiCopy.home.title}</h1>
-      <p className="lead">
-        {uiCopy.home.lead}
-        {combinedEnabled ? ` ${uiCopy.home.combinedLeadExtra}` : ''}
-      </p>
-      <p className="permission-context-note">{uiCopy.home.permissionContext}</p>
+    <section
+      className={`rp-report-shell ${showSendBar ? 'rp-has-sendbar' : ''}`}
+      aria-labelledby="capture-title"
+    >
+      <div className="rp-card">
+        <div className="rp-header-row">
+          <h1 id="capture-title" className="rp-title">¿Qué pasa?</h1>
+          <span className="rp-location-pill" aria-label="La ubicación se obtiene automáticamente al enviar">
+            <PinIcon size={18} />
+            <span>Ubicación automática</span>
+          </span>
+        </div>
 
-      <div className="capture-actions">
-        <button
-          type="button"
-          className={`capture-action-card mic-card ${voice.recording ? 'recording-active' : ''}`}
-          disabled={busy || voice.starting || Boolean(pendingReport)}
-          onClick={() => { void handleMicClick(); }}
-          aria-label={voice.recording ? uiCopy.home.micAriaRecording : uiCopy.home.micAriaIdle}
-        >
-          <span className="action-icon-circle">
-            {voice.recording ? <StopIcon /> : <MicrophoneIcon />}
-          </span>
-          <span className="action-card-text">
-            <strong className="action-title">
-              {voice.starting
-                ? uiCopy.home.micStartingTitle
-                : voice.recording
-                  ? uiCopy.home.micRecordingTitle(voice.seconds)
-                  : uiCopy.home.micIdleTitle}
-            </strong>
-            <span className="action-subtitle">
-              {voice.recording ? uiCopy.home.micRecordingSubtitle : uiCopy.home.micIdleSubtitle}
-            </span>
-          </span>
-        </button>
+        {pendingReport ? (
+          <DuplicateWarning
+            matches={pendingReport.matches}
+            busy={busy}
+            onContinue={() => { void continuePending(); }}
+            onCancel={() => { setPendingReport(null); setError(''); }}
+          />
+        ) : (
+          <>
+            {voice.recording ? (
+              <RecordingPanel
+                seconds={voice.seconds}
+                onListen={() => { void stopForReview(); }}
+                onDiscard={removeDraftAudio}
+                disabled={busy}
+              />
+            ) : (
+              <CaptureActions
+                onVoiceClick={() => { void handleMicClick(); }}
+                onPhotoClick={openCamera}
+                cameraInputRef={cameraInputRef}
+                onCameraChange={(event) => { void handleCameraCapture(event); }}
+                disabled={busy}
+                photoDisabled={maxPhotosReached}
+                starting={voice.starting}
+              />
+            )}
 
-        <button
-          type="button"
-          className="capture-action-card camera-card"
-          disabled={busy || voice.starting || voice.recording || Boolean(pendingReport)}
-          onClick={openCamera}
-          aria-label={uiCopy.home.cameraAria}
-        >
-          <span className="action-icon-circle">
-            <CameraIcon />
-          </span>
-          <span className="action-card-text">
-            <strong className="action-title">{uiCopy.home.cameraTitle}</strong>
-            <span className="action-subtitle">{uiCopy.home.cameraSubtitle}</span>
-          </span>
-        </button>
+            <EvidenceList
+              audio={combinedEnabled ? draft.audio : (draft.mode === 'voice' ? draft.audio : null)}
+              photos={combinedEnabled ? draft.photos : (draft.mode === 'photo' ? draft.photos : [])}
+              onRemoveAudio={!voice.recording && draft.audio?.size ? removeDraftAudio : undefined}
+              onRemovePhoto={!voice.recording && draft.photos.length ? removeDraftPhoto : undefined}
+              disabled={busy}
+            />
 
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif"
-          capture="environment"
-          style={{ display: 'none' }}
-          disabled={busy || voice.starting || voice.recording}
-          onChange={(event) => { void handleCameraCapture(event); }}
-          tabIndex={-1}
-          aria-hidden="true"
+            {statusNotice && !voice.recording && !activeError && (
+              <p className="rp-status-pill" role="status" aria-live="polite">{statusNotice}</p>
+            )}
+
+            <CategoryPicker
+              value={category}
+              onChange={setCategory}
+              disabled={busy}
+            />
+          </>
+        )}
+
+        <ErrorBanner
+          message={activeError}
+          canRetry={evidenceReady && !voice.recording}
+          onRetry={() => {
+            if (pendingReport) void continuePending();
+            else void publishReport();
+          }}
+          busy={busy}
+        />
+
+        <SendBar
+          visible={showSendBar}
+          busy={busy}
+          recording={voice.recording}
+          disabled={voice.starting}
+          onSend={() => { void publishReport({ stopReason: 'send' }); }}
         />
       </div>
-
-      {busy && (
-        <div className="sending-indicator" role="status" aria-live="polite">
-          <span className="spinner" aria-hidden="true" />
-          <span>{uiCopy.home.publishingStatus}</span>
-        </div>
-      )}
-
-      {voice.recording && (
-        <div className="recording-status" role="status" aria-live="polite">
-          <p className="recording-countdown-title">
-            <strong>{uiCopy.home.recordingStatusHeader(voice.seconds)}</strong>
-          </p>
-          <div
-            className="recording-progress-track"
-            role="progressbar"
-            aria-label={uiCopy.home.recordingStatusHeader(voice.seconds)}
-            aria-valuemin={0}
-            aria-valuemax={60}
-            aria-valuenow={60 - voice.seconds}
-          >
-            <div className="recording-progress-bar" style={{ width: `${progressPercent}%` }} />
-          </div>
-          <p>{uiCopy.home.recordingStatusHint}</p>
-          <div className="recording-status-actions">
-            <button
-              type="button"
-              className="primary"
-              onClick={() => { void handleMicClick(); }}
-              disabled={busy}
-            >
-              {uiCopy.common.publishAction}
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={stopForReview}
-              disabled={busy}
-            >
-              {combinedEnabled ? uiCopy.home.stopRecordingAction : uiCopy.home.stopAndListenAction}
-            </button>
-            <button
-              type="button"
-              className="secondary discard-recording-button"
-              onClick={discardAndRestartRecording}
-              disabled={busy}
-            >
-              {uiCopy.home.discardRecordingAction}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {statusNotice && !voice.recording && (
-        <p className="info-message" role="status">{statusNotice}</p>
-      )}
-
-      <Evidence
-        audio={combinedEnabled ? draft.audio : (draft.mode === 'voice' ? draft.audio : null)}
-        photos={combinedEnabled ? draft.photos : (draft.mode === 'photo' ? draft.photos : [])}
-        onRemoveAudio={combinedEnabled && draft.audio?.size ? removeDraftAudio : undefined}
-        onRemovePhoto={combinedEnabled && draft.photos.length ? removeDraftPhoto : undefined}
-        counterLabel={combinedEnabled && draft.photos.length > 0
-          ? uiCopy.home.photosCounterLabel(draft.photos.length, DEFAULT_MAX_PHOTOS_PER_REPORT)
-          : ''}
-      />
-
-      {combinedEnabled && !voice.recording && hasEvidence(draft) && (
-        <div className="draft-secondary-actions" role="group" aria-label="Sumar evidencia adicional">
-          {draft.photos.length < DEFAULT_MAX_PHOTOS_PER_REPORT && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || voice.starting}
-              onClick={openCamera}
-            >
-              {uiCopy.home.addPhotoSecondaryAction}
-            </button>
-          )}
-          {!draft.audio?.size && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || voice.starting}
-              onClick={() => { void handleMicClick(); }}
-            >
-              {uiCopy.home.addVoiceSecondaryAction}
-            </button>
-          )}
-        </div>
-      )}
-
-      {!combinedEnabled && !voice.recording && draft.mode === 'voice' && Boolean(draft.audio?.size) && (
-        <div className="draft-secondary-actions">
-          <button
-            type="button"
-            className="secondary discard-recording-button"
-            disabled={busy}
-            onClick={discardAndRestartRecording}
-          >
-            {uiCopy.home.discardRecordingAction}
-          </button>
-        </div>
-      )}
-
-      {!combinedEnabled && !voice.recording && draft.mode === 'photo' && draft.photos.length > 0 && (
-        <div className="draft-secondary-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={openCamera}
-          >
-            {uiCopy.home.retakePhotoAction}
-          </button>
-        </div>
-      )}
-
-      {pendingReport && <DuplicateWarning matches={pendingReport.matches} busy={busy}
-        onContinue={() => { void continuePending(); }}
-        onCancel={() => { setPendingReport(null); setError(''); }} />}
-
-      {activeError && (
-        <div className="error-message" role="alert">
-          <p>{activeError}</p>
-          {hasEvidence(draft) && <p className="error-retry-hint">{uiCopy.home.retryHint}</p>}
-        </div>
-      )}
-
-      <button
-        className="publish-button"
-        type="button"
-        disabled={busy || voice.starting || Boolean(pendingReport) || (!voice.recording && !voice.audio && !draft.photos.length)}
-        onClick={() => { void publishReport(); }}
-      >
-        {busy ? uiCopy.home.publishButtonBusy : uiCopy.home.publishButtonIdle}
-      </button>
-
-      <label className="report-category-field">{uiCopy.home.categoryLabel}
-        <select value={category} disabled={busy || Boolean(pendingReport)} onChange={(event) => setCategory(event.target.value)}>
-          <option value="">{uiCopy.home.categoryPlaceholder}</option>
-          {categories.map((value) => <option key={value} value={value}>{value}</option>)}
-        </select>
-        <span className="field-help">{uiCopy.home.categoryHelp}</span>
-      </label>
-
-      <p className="auto-location-footnote">{uiCopy.home.autoLocationFootnote}</p>
-      <Link className="text-link" to="/reportes">{uiCopy.home.goToMyReports}</Link>
     </section>
   );
 }

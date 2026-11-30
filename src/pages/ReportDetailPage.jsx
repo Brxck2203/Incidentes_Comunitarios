@@ -15,12 +15,10 @@ import LocationMap from '../components/LocationMap.jsx';
 import MunicipalDecisionPanel from '../components/MunicipalDecisionPanel.jsx';
 import { subscribeToReportChanges } from '../services/reportNotifications.js';
 import {
-  formatEvidenceSummary,
   getCitizenStatusInfo,
-  isCombinedEvidenceEnabled,
   uiCopy,
 } from '../constants/uiCopy.js';
-import { triggerUxFeedback } from '../services/uxFeedback.js';
+import SuccessCard from '../components/report/SuccessCard.jsx';
 
 function formatDateTime(value) {
   if (!value) return uiCopy.common.unavailable;
@@ -41,7 +39,6 @@ export default function ReportDetailPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [copyFeedback, setCopyFeedback] = useState('');
   const [photoSelectionNotice, setPhotoSelectionNotice] = useState('');
   const busyRef = useRef(false);
   const operationRef = useRef(null);
@@ -72,7 +69,7 @@ export default function ReportDetailPage() {
     let requestSequence = 0;
     currentTicketRef.current = ticket;
     setLoading(true); setError(''); setEditing(false); setReport(null); setDraft(null);
-    setMessage(''); setCopyFeedback(''); setPhotos([]); setPhotoSelectionNotice('');
+    setMessage(''); setPhotos([]); setPhotoSelectionNotice('');
     setConfirmOpen(Boolean(location.state?.confirm));
     setPendingEdit(null); setNearbyDraftMatches([]);
     async function loadTracking() {
@@ -202,21 +199,6 @@ export default function ReportDetailPage() {
     setPendingEdit(null);
   }
 
-  async function handleCopyTrackingNumber() {
-    if (!report?.ticket) return;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(report.ticket);
-        triggerUxFeedback('action');
-        setCopyFeedback(uiCopy.confirmation.copiedNotice);
-      } else {
-        setCopyFeedback(uiCopy.confirmation.copyFallbackNotice);
-      }
-    } catch {
-      setCopyFeedback(uiCopy.confirmation.copyFallbackNotice);
-    }
-  }
-
   if (loading) return <p role="status">{uiCopy.reportsPage.loading}</p>;
   if (!report) return <section><h1>{uiCopy.detail.unavailableTitle}</h1><p role="alert">{error || uiCopy.detail.notFoundError}</p><Link to={fromReception ? '/recepcion' : '/reportes'}>{fromReception ? uiCopy.detail.backToReception : uiCopy.detail.backToMyReports}</Link></section>;
   const reportStatus = tracking?.masterUnavailable
@@ -238,43 +220,17 @@ export default function ReportDetailPage() {
     <h1>{uiCopy.detail.title}</h1>
 
     {location.state?.created && (
-      <section className="confirmation-banner" role="status" aria-live="polite">
-        <h2>{uiCopy.confirmation.title}</h2>
-        <p>{uiCopy.confirmation.subtitle}</p>
-        {isCombinedEvidenceEnabled() && formatEvidenceSummary(report, { confirmationStyle: true }) && (
-          <p className="confirmation-evidence-summary">
-            <strong>{formatEvidenceSummary(report, { confirmationStyle: true })}</strong>
-          </p>
-        )}
-        <div className="tracking-highlight-box">
-          <span className="tracking-highlight-label">{uiCopy.common.trackingNumberFirstMention}</span>
-          <strong className="tracking-highlight-code">{report.ticket}</strong>
-          <button type="button" className="secondary copy-ticket-button" onClick={() => { void handleCopyTrackingNumber(); }}>
-            {uiCopy.confirmation.copyAction}
-          </button>
-        </div>
-        {copyFeedback && <p className="copy-feedback" role="status">{copyFeedback}</p>}
-        <p className="confirmation-optional-note">{uiCopy.confirmation.optionalNote}</p>
-        {hasLowAccuracy && (
-          <p className="low-accuracy-notice" role="status">
-            {uiCopy.confirmation.lowAccuracyWarning(accuracyMeters)}
-          </p>
-        )}
-        <div className="actions">
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => detailContentRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}
-          >
-            {uiCopy.confirmation.viewReportAction}
-          </button>
-          {hasValidCoordinates(report.position) && !editing && (
-            <button type="button" onClick={openEditMode}>
-              {uiCopy.confirmation.addDetailsAction}
-            </button>
-          )}
-        </div>
-      </section>
+      <SuccessCard
+        ticket={report.ticket}
+        onViewReport={() => {
+          const reduced = typeof window !== 'undefined'
+            && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          detailContentRef.current?.scrollIntoView?.({
+            behavior: reduced ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }}
+      />
     )}
 
     <div ref={detailContentRef} className="report-summary-header">
