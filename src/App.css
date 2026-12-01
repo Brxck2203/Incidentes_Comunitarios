@@ -472,6 +472,18 @@ audio { width: 100%; min-height: 48px; margin-top: 1rem; }
   line-height: 1.15;
 }
 
+.rp-category-section {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.rp-category-heading {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f1e36;
+}
+
 .rp-category-group {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

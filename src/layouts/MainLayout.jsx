@@ -9,7 +9,6 @@ export default function MainLayout() {
       <nav aria-label={uiCopy.common.mainNavAria}>
         <NavLink to="/" end>{uiCopy.common.navReport}</NavLink>
         <NavLink to="/reportes">{uiCopy.common.navMyReports}</NavLink>
-        <NavLink to="/recepcion">{uiCopy.common.navMunicipalReception}</NavLink>
       </nav>
     </header>
     <main id="contenido" className="page-container" tabIndex={-1}><Outlet /></main>

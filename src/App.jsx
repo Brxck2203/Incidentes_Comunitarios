@@ -13,8 +13,6 @@ export default function App() {
       <Route index element={<HomePage />} />
       <Route path="reportes" element={<ReportsPage />} />
       <Route path="reportes/:ticket" element={<ReportDetailPage />} />
-      <Route path="recepcion" element={<ReportsPage reception />} />
-      <Route path="recepcion/:ticket" element={<ReportDetailPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Route>
   </Routes></BrowserRouter></ErrorBoundary>;
