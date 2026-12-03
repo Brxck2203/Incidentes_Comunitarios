@@ -23,6 +23,104 @@
   margin: 1.5rem 0 2rem;
 }
 
+.heatmap-comparison {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+}
+
+.heatmap-comparison h3,
+.heatmap-reductions h4 {
+  margin: 0 0 0.75rem;
+  color: #123f73;
+}
+
+.heatmap-comparison-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.heatmap-period-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+}
+
+.heatmap-period-fields legend {
+  padding: 0 0.35rem;
+  font-weight: 700;
+}
+
+.heatmap-period-fields label {
+  margin: 0;
+  font-weight: 650;
+}
+
+.heatmap-period-fields input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.3rem;
+}
+
+.heatmap-comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.heatmap-comparison-actions button {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+.heatmap-overlap-warning {
+  padding: 0.75rem;
+  border-left: 4px solid #b45309;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+.heatmap-reductions ul {
+  margin-top: 0.25rem;
+}
+
+.heatmap-comparison-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.heatmap-comparison-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.heatmap-comparison-table caption {
+  padding: 0.65rem;
+  text-align: left;
+  font-weight: 700;
+}
+
+.heatmap-comparison-table th,
+.heatmap-comparison-table td {
+  padding: 0.65rem;
+  border: 1px solid #cbd5e1;
+  text-align: left;
+}
+
+.heatmap-comparison-table thead th {
+  background: #eaf1f8;
+  color: #123f73;
+}
+
 .heatmap-controls {
   display: flex;
   flex-wrap: wrap;
@@ -129,4 +227,19 @@
 .heatmap-zone-popup p {
   margin: 0.35rem 0;
   overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .heatmap-comparison-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .heatmap-comparison-actions,
+  .heatmap-comparison-results {
+    grid-column: 1 / -1;
+  }
+
+  .heatmap-period-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

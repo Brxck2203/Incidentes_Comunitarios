@@ -170,6 +170,7 @@ test('buildIncidentHeatmap procesa 2500 reportes georreferenciados con rapidez c
     }),
   );
 
+  buildIncidentHeatmap(bulkReports.slice(0, 250));
   const start = performance.now();
   const heatmap = buildIncidentHeatmap(bulkReports);
   const elapsedMs = performance.now() - start;

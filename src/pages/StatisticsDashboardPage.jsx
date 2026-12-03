@@ -3,6 +3,7 @@ import { categories, getReports } from '../services/reportRepository.js';
 import { subscribeToReportChanges } from '../services/reportNotifications.js';
 import { computeMunicipalStatistics } from '../services/statisticsMetrics.js';
 import StatisticsExportMenu from '../components/StatisticsExportMenu.jsx';
+import IncidentHeatmapView from '../components/IncidentHeatmapView.jsx';
 import '../components/StatisticsDashboard.css';
 
 function statusBarColor(status) {
@@ -341,7 +342,7 @@ export default function StatisticsDashboardPage({
             </div>
           )}
 
-          {/* TODO: enchufar vista de mapa de calor (HU-29) y comparador de periodos (HU-30) */}
+          <IncidentHeatmapView reports={reports} />
           {typeof renderExtensionPanels === 'function'
             ? renderExtensionPanels({ reports, filters: computed.stats.filters })
             : null}
