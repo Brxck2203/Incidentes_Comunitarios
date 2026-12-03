@@ -171,7 +171,7 @@ export default function ReportsPage({ reception = false }) {
     {accessDeniedReason && <p className="error-message" role="alert">{accessDeniedReason}</p>}
     {!reception && reports.length > 0 && <label className="ticket-search-box">
       Consultar por número de ticket
-      <input type="search" placeholder="Ejemplo: RC-..." value={ticketQuery}
+      <input type="search" placeholder="Ejemplo: RC-1001" value={ticketQuery}
         onChange={(event) => setTicketQuery(event.target.value)} />
     </label>}
     {loading && <p role="status">Cargando reportes…</p>}

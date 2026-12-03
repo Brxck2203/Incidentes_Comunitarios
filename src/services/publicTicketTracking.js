@@ -254,6 +254,10 @@ export async function lookupPublicTicket(rawTicket) {
   const code = validatePublicTicketCode(rawTicket);
   let { report, tracking } = await getConsolidatedTrackingForTicket(code);
 
+  if (!report && code.toUpperCase() !== code) {
+    ({ report, tracking } = await getConsolidatedTrackingForTicket(code.toUpperCase()));
+  }
+
   if (!report) {
     return null;
   }

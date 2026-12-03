@@ -79,3 +79,23 @@ test('HU-19: lookupPublicTicket devuelve null para un ticket inexistente y lanza
   await assert.rejects(() => lookupPublicTicket('   '), /Ingresa un número de ticket/i);
   await assert.rejects(() => lookupPublicTicket('ticket-invalido'), /formato del número de ticket no es válido/i);
 });
+
+test('HU-19: createReport genera tickets cortos secuenciales sin perder la cuenta y lookupPublicTicket acepta minúsculas', async () => {
+  mockIndexedDB([original], 2);
+
+  const first = await createReport({
+    photos: [photo()],
+    position: { lat: 10.3238, lng: -84.4271, accuracy: 9 },
+  });
+  const second = await createReport({
+    photos: [photo()],
+    position: { lat: 10.3238, lng: -84.4271, accuracy: 9 },
+  });
+
+  assert.equal(first.ticket, 'RC-1001');
+  assert.equal(second.ticket, 'RC-1002');
+
+  const foundLower = await lookupPublicTicket('rc-1001');
+  assert.ok(foundLower);
+  assert.equal(foundLower.ticket, 'RC-1001');
+});
