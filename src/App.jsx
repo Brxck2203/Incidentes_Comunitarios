@@ -10,6 +10,7 @@ import AccessPortalPage from './pages/AccessPortalPage.jsx';
 import UserAdminPage from './pages/UserAdminPage.jsx';
 import CitizenAccountPage from './pages/CitizenAccountPage.jsx';
 import StatisticsDashboardPage from './pages/StatisticsDashboardPage.jsx';
+import CrewInboxPage from './pages/CrewInboxPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import './App.css';
 
@@ -24,6 +25,7 @@ export default function App() {
       <Route path="acceso" element={<AccessPortalPage />} />
       <Route path="recepcion" element={<RouteAccessGuard><ReportsPage reception /></RouteAccessGuard>} />
       <Route path="recepcion/:ticket" element={<RouteAccessGuard><ReportDetailPage /></RouteAccessGuard>} />
+      <Route path="cuadrilla" element={<RouteAccessGuard><CrewInboxPage /></RouteAccessGuard>} />
       <Route path="cuenta" element={<CitizenAccountPage />} />
       <Route path="usuarios" element={<RouteAccessGuard><UserAdminPage /></RouteAccessGuard>} />
       <Route path="estadisticas" element={<RouteAccessGuard><StatisticsDashboardPage /></RouteAccessGuard>} />

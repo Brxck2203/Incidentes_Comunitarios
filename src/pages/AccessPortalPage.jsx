@@ -110,7 +110,7 @@ export default function AccessPortalPage() {
           </p>
           <p>
             {activeSession.role === 'cuadrilla'
-              ? 'Tu perfil cuenta con autorización para el registro de avance y cierre técnico en órdenes asignadas, sin acceso a la consola de admisión ni a la bitácora de auditoría.'
+              ? 'Tu perfil cuenta con una bandeja de órdenes asignadas para registrar su inicio y cierre técnico, sin acceso a la consola de admisión ni a la bitácora de auditoría.'
               : activeSession.role === 'ciudadano'
                 ? 'Tu perfil cuenta con acceso a la publicación y seguimiento ciudadano de incidentes.'
                 : activeSession.role === 'gestor'
@@ -119,6 +119,11 @@ export default function AccessPortalPage() {
           </p>
 
           <div className="access-session-actions">
+            {activeSession.role === 'cuadrilla' && (
+              <Link className="button-link" to="/cuadrilla">
+                Ir a Bandeja de cuadrilla
+              </Link>
+            )}
             {(activeSession.role === 'gestor' ||
               activeSession.role === 'administrador') && (
               <Link className="button-link" to="/recepcion">
