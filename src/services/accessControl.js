@@ -39,6 +39,7 @@ export const ACTION_PERMISSIONS = {
   'municipal-admission': ['gestor', 'administrador'],
   'crew-assignment': ['gestor', 'administrador'],
   'technical-closure': ['cuadrilla', 'gestor', 'administrador'],
+  'closure-dispute-review': ['gestor', 'administrador'],
   'audit-log': ['administrador'],
   'user-administration': ['administrador'],
 };

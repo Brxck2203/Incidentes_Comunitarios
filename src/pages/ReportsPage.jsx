@@ -15,6 +15,9 @@ import MunicipalIncidentMap from '../components/MunicipalIncidentMap.jsx';
 import MunicipalConsoleFilters from '../components/MunicipalConsoleFilters.jsx';
 import { subscribeToReportChanges } from '../services/reportNotifications.js';
 import { administrativeNotices } from '../services/administrativeNotices.js';
+import { isDisputeOpen } from '../services/closureDispute.js';
+import { evaluateActionAccess, getActiveAccessSession } from '../services/accessControl.js';
+import './ReportsPage.css';
 
 const severityStyle = { Leve: 'mild', Moderado: 'moderate', Grave: 'serious', Crítico: 'critical' };
 
@@ -32,6 +35,7 @@ export default function ReportsPage({ reception = false }) {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [municipalQuery, setMunicipalQuery] = useState('');
+  const [showOnlyOpenDisputes, setShowOnlyOpenDisputes] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
@@ -42,6 +46,10 @@ export default function ReportsPage({ reception = false }) {
   const [busyConsolidation, setBusyConsolidation] = useState(false);
   const [consolidationError, setConsolidationError] = useState('');
   const [reporterId] = useState(() => { try { return getCurrentReporterId(); } catch { return null; } });
+  const canReviewDisputes = reception && evaluateActionAccess(
+    'closure-dispute-review',
+    getActiveAccessSession().session,
+  );
   const refreshSequence = useRef(0);
   const duplicateMap = useMemo(
     () => (reception ? buildDuplicateMap(reports) : {}),
@@ -134,15 +142,20 @@ export default function ReportsPage({ reception = false }) {
     municipalStatusLabel(report, trackingMap)).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
   [reports, trackingMap]);
   const visibleReports = useMemo(() => {
-    if (reception) return filterMunicipalReports(orderedReports, {
-      category: categoryFilter,
-      status: statusFilter,
-      query: municipalQuery,
-      trackingByTicket: trackingMap,
-    });
+    if (reception) {
+      const filtered = filterMunicipalReports(orderedReports, {
+        category: categoryFilter,
+        status: statusFilter,
+        query: municipalQuery,
+        trackingByTicket: trackingMap,
+      });
+      return showOnlyOpenDisputes
+        ? filtered.filter((report) => !isSecondaryReport(report) && isDisputeOpen(report.closureDispute))
+        : filtered;
+    }
     const query = ticketQuery.trim().toLowerCase();
     return query ? orderedReports.filter((item) => item.ticket.toLowerCase().includes(query)) : orderedReports;
-  }, [orderedReports, reception, ticketQuery, categoryFilter, statusFilter, municipalQuery, trackingMap]);
+  }, [orderedReports, reception, ticketQuery, categoryFilter, statusFilter, municipalQuery, trackingMap, showOnlyOpenDisputes]);
   const selectedReports = useMemo(
     () => visibleReports.filter((report) => selectedTickets.includes(report.ticket)
       && !isSecondaryReport(report) && isActiveReport(report)),
@@ -160,6 +173,8 @@ export default function ReportsPage({ reception = false }) {
     .sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')));
   const resolvedNotifications = subscriptions.filter((report) => !trackingMap[report.ticket]?.masterUnavailable
     && !isActiveReport({ ...report, status: trackingMap[report.ticket]?.effectiveStatus ?? report.status }));
+  const openDisputeCount = reports.filter((report) => !isSecondaryReport(report)
+    && isDisputeOpen(report.closureDispute)).length;
 
   function updateMunicipalFilter(setter, value) {
     setter(value);
@@ -186,6 +201,20 @@ export default function ReportsPage({ reception = false }) {
         statuses={statuses} onCategoryChange={(value) => updateMunicipalFilter(setCategoryFilter, value)}
         onStatusChange={(value) => updateMunicipalFilter(setStatusFilter, value)}
         onQueryChange={(value) => updateMunicipalFilter(setMunicipalQuery, value)} />
+      {canReviewDisputes && <section className="closure-dispute-filter" aria-label="Filtro de inconformidades">
+        <p className="closure-dispute-indicator" role="status">
+          Inconformidades abiertas: <strong>{openDisputeCount}</strong>
+        </p>
+        <label>
+          <input type="checkbox" checked={showOnlyOpenDisputes}
+            onChange={(event) => {
+              setShowOnlyOpenDisputes(event.target.checked);
+              setSelectedTickets([]);
+              setSelectedTicket(null);
+            }} />
+          Mostrar solo inconformidades abiertas
+        </label>
+      </section>}
       <MunicipalIncidentMap reports={visibleReports} trackingByTicket={trackingMap}
         selectedTicket={visibleReports.some((report) => report.ticket === selectedTicket) ? selectedTicket : null}
         onSelect={(ticket) => { setSelectedTicket(ticket); setMessage(''); }} />
@@ -299,6 +328,8 @@ export default function ReportsPage({ reception = false }) {
             Caso maestro ({report.secondaryTickets.length} {report.secondaryTickets.length === 1 ? 'unificado' : 'unificados'})
           </span>}
           {isSecondary && <span className="consolidation-status-badge secondary-badge">Consolidado en {report.masterTicket || report.consolidation?.masterTicket || 'expediente no disponible'}</span>}
+          {canReviewDisputes && !isSecondary && isDisputeOpen(report.closureDispute)
+            && <span className="closure-dispute-open-notice">Inconformidad abierta</span>}
           {isConsolidated && !reception && <span className="joint-attention-badge">Atención conjunta ({tracking.masterTicket})</span>}
           {isDuplicate && <DuplicateBadge match={duplicateInfo.primaryMatch} count={duplicateInfo.matches.length} />}
         </div>

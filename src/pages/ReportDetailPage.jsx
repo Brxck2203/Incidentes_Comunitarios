@@ -18,6 +18,7 @@ import MunicipalDecisionPanel from '../components/MunicipalDecisionPanel.jsx';
 import AuditHistoryTab from '../components/AuditHistoryTab.jsx';
 import CrewReassignmentPanel from '../components/CrewReassignmentPanel.jsx';
 import ClosureCertificatePanel from '../components/ClosureCertificatePanel.jsx';
+import ClosureDisputeReviewPanel from '../components/ClosureDisputeReviewPanel.jsx';
 import { subscribeToReportChanges } from '../services/reportNotifications.js';
 import { administrativeNotices } from '../services/administrativeNotices.js';
 import { evaluateActionAccess, getActiveAccessSession } from '../services/accessControl.js';
@@ -36,6 +37,7 @@ export default function ReportDetailPage() {
   const canAdjudicate = fromReception && evaluateActionAccess('municipal-admission', activeSession);
   const canAssignCrew = fromReception && evaluateActionAccess('crew-assignment', activeSession);
   const canCloseTechnical = fromReception && evaluateActionAccess('technical-closure', activeSession);
+  const canReviewClosureDispute = fromReception && evaluateActionAccess('closure-dispute-review', activeSession);
   const canViewAuditLog = fromReception && evaluateActionAccess('audit-log', activeSession);
   const [report, setReport] = useState(null);
   const [tracking, setTracking] = useState(null);
@@ -198,6 +200,9 @@ export default function ReportDetailPage() {
   const effectiveReportIsActive = !tracking?.masterUnavailable
     && isActiveReport({ ...report, status: tracking?.effectiveStatus ?? report.status });
   const masterTicket = report.masterTicket || report.consolidation?.masterTicket;
+  const closureDispute = tracking?.isConsolidatedSecondary
+    ? tracking.effectiveClosureDispute
+    : report.closureDispute;
   const canConfirm = Boolean(
     viewerId && (
       report.reporterId === viewerId ||
@@ -270,6 +275,9 @@ export default function ReportDetailPage() {
             technicalClosure: tracking.effectiveClosure || report.technicalClosure,
             closureArchived: tracking.effectiveClosureArchived ?? report.closureArchived,
             solutionConfirmedAt: tracking.effectiveSolutionConfirmedAt ?? report.solutionConfirmedAt,
+            closureDispute: tracking.effectiveClosureDispute
+              ? { status: tracking.effectiveClosureDispute.status }
+              : null,
           }
         : report}
       municipalView={fromReception}
@@ -289,7 +297,41 @@ export default function ReportDetailPage() {
             }
           : current);
       }}
+      onDisputed={(updated) => {
+        if (currentTicketRef.current === updated.ticket) setReport(updated);
+        setTracking((current) => current
+          ? {
+              ...current,
+              effectiveClosureDispute: {
+                at: updated.closureDispute.at,
+                observation: updated.closureDispute.observation,
+                status: updated.closureDispute.status,
+                reviewedAt: updated.closureDispute.reviewedAt,
+              },
+            }
+          : current);
+      }}
     />
+    {canReviewClosureDispute && <ClosureDisputeReviewPanel
+      ticket={report.ticket}
+      dispute={closureDispute}
+      reviewer={activeSession?.fullName || activeSession?.userId || ''}
+      reviewerRole={activeSession?.role}
+      onReviewed={(updated) => {
+        if (currentTicketRef.current === updated.ticket) setReport(updated);
+        setTracking((current) => current
+          ? {
+              ...current,
+              effectiveClosureDispute: {
+                at: updated.closureDispute.at,
+                observation: updated.closureDispute.observation,
+                status: updated.closureDispute.status,
+                reviewedAt: updated.closureDispute.reviewedAt,
+              },
+            }
+          : current);
+      }}
+    />}
     <MunicipalDecisionPanel key={report.ticket} report={report} municipalView={canAdjudicate} onSaved={(updated) => {
       if (currentTicketRef.current !== updated.ticket) return;
       setReport(updated);

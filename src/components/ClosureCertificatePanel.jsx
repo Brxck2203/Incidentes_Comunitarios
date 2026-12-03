@@ -4,6 +4,8 @@ import {
   confirmClosureSolution,
   extractClosureCertificate,
 } from '../services/closureConfirmation.js';
+import { reportClosureDissatisfaction } from '../services/closureDispute.js';
+import './ClosureDispute.css';
 
 function formatDateTime(value) {
   if (!value) return 'No disponible';
@@ -18,10 +20,13 @@ export default function ClosureCertificatePanel({
   reporterId,
   confirmationHours,
   onConfirmed,
+  onDisputed,
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [disputeFormOpen, setDisputeFormOpen] = useState(false);
+  const [observation, setObservation] = useState('');
   const busyRef = useRef(false);
 
   const certificate = extractClosureCertificate(report, { confirmationHours });
@@ -40,6 +45,28 @@ export default function ClosureCertificatePanel({
       });
       onConfirmed?.(updated);
       setMessage('Solución confirmada. El expediente ha quedado archivado definitivamente.');
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleReportDispute(event) {
+    event.preventDefault();
+    if (busyRef.current || !canConfirm || !certificate.canConfirmSolution) return;
+    if (!window.confirm('¿Deseas enviar esta inconformidad para que la Municipalidad revise la persistencia del incidente?')) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const updated = await reportClosureDissatisfaction(report.ticket, { reporterId, observation });
+      onDisputed?.(updated);
+      setObservation('');
+      setDisputeFormOpen(false);
+      setMessage('Inconformidad registrada. La Municipalidad podrá revisar el expediente.');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -124,6 +151,11 @@ export default function ClosureCertificatePanel({
           confirmarla.
         </p>
       )}
+      {!certificate.isConfirmedByCitizen && certificate.hasOpenDispute && (
+        <p className="closure-dispute-open-notice" role="status">
+          Hay una inconformidad abierta para este expediente. No se puede archivar hasta que la Municipalidad la revise.
+        </p>
+      )}
 
       {!municipalView && canConfirm && certificate.canConfirmSolution && (
         <div className="closure-confirmation-actions">
@@ -140,7 +172,27 @@ export default function ClosureCertificatePanel({
             >
               {busy ? 'Archivando expediente…' : 'Confirmar solución'}
             </button>
+            <button type="button" className="secondary" disabled={busy}
+              onClick={() => { setError(''); setMessage(''); setDisputeFormOpen((open) => !open); }}>
+              Reportar inconformidad / persistencia
+            </button>
           </div>
+          {disputeFormOpen && <form className="closure-dispute-form" onSubmit={(event) => { void handleReportDispute(event); }}>
+            <label htmlFor={`closure-dispute-observation-${report.ticket}`}>Describe por qué el incidente persiste (10 a 500 caracteres)</label>
+            <textarea id={`closure-dispute-observation-${report.ticket}`} value={observation}
+              minLength={10} maxLength={500} required disabled={busy}
+              onChange={(event) => setObservation(event.target.value)} />
+            <p aria-live="polite">{observation.trim().length}/500 caracteres</p>
+            <div className="actions">
+              <button type="submit" disabled={busy || observation.trim().length < 10}>
+                {busy ? 'Enviando inconformidad…' : 'Enviar inconformidad'}
+              </button>
+              <button type="button" className="secondary" disabled={busy}
+                onClick={() => { setDisputeFormOpen(false); setObservation(''); }}>
+                Cancelar
+              </button>
+            </div>
+          </form>}
         </div>
       )}
     </section>

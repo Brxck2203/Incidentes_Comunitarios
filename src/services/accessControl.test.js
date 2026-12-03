@@ -57,6 +57,7 @@ test('deniega el acceso a la consola de admisión y auditoría a Ciudadano y Cua
   assert.equal(evaluateRouteAccess('/recepcion/RC-10', crew, { now }).allowed, true);
   assert.equal(evaluateActionAccess('technical-closure', crew, { now }), true);
   assert.equal(evaluateActionAccess('municipal-admission', crew, { now }), false);
+  assert.equal(evaluateActionAccess('closure-dispute-review', crew, { now }), false);
   assert.equal(evaluateActionAccess('audit-log', crew, { now }), false);
 });
 
@@ -97,11 +98,13 @@ test('autoriza a Gestor Municipal en recepción/admisión y reserva auditoría y
 
   assert.equal(evaluateRouteAccess('/recepcion', gestor, { now }).allowed, true);
   assert.equal(evaluateActionAccess('municipal-admission', gestor, { now }), true);
+  assert.equal(evaluateActionAccess('closure-dispute-review', gestor, { now }), true);
   assert.equal(evaluateActionAccess('audit-log', gestor, { now }), false);
   assert.equal(evaluateRouteAccess('/usuarios', gestor, { now }).allowed, false);
 
   assert.equal(evaluateRouteAccess('/recepcion', admin, { now }).allowed, true);
   assert.equal(evaluateActionAccess('audit-log', admin, { now }), true);
+  assert.equal(evaluateActionAccess('closure-dispute-review', admin, { now }), true);
   assert.equal(evaluateRouteAccess('/auditoria', admin, { now }).allowed, true);
   assert.equal(evaluateRouteAccess('/usuarios', admin, { now }).allowed, true);
 });

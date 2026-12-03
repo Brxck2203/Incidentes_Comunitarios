@@ -1,6 +1,16 @@
 import { getReport } from './reportRepository.js';
 import { toPublicMunicipalDecision } from './municipalDecisions.js';
 
+function sanitizeClosureDispute(dispute) {
+  if (!dispute || typeof dispute !== 'object') return null;
+  return {
+    at: dispute.at || null,
+    observation: typeof dispute.observation === 'string' ? dispute.observation : '',
+    status: dispute.status === 'reviewed' ? 'reviewed' : 'open',
+    reviewedAt: dispute.reviewedAt || null,
+  };
+}
+
 /**
  * Sanea una entrada de la bitácora del caso maestro para mostrar únicamente el avance operativo
  * del expediente principal sin exponer datos personales ni referencias privadas de terceros.
@@ -50,6 +60,7 @@ export function resolveReportTracking(report, reportsByTicket = {}) {
       effectiveDecision: null,
       consolidatedAt: report.consolidation?.consolidatedAt ?? report.updatedAt,
       masterProgressHistory: [],
+      effectiveClosureDispute: null,
     };
   }
 
@@ -68,6 +79,7 @@ export function resolveReportTracking(report, reportsByTicket = {}) {
         effectiveDecision: null,
         consolidatedAt: report.consolidation?.consolidatedAt ?? report.updatedAt,
         masterProgressHistory: [],
+        effectiveClosureDispute: null,
       };
     }
     return {
@@ -83,6 +95,7 @@ export function resolveReportTracking(report, reportsByTicket = {}) {
       effectiveDecision: toPublicMunicipalDecision(report.municipalDecision),
       consolidatedAt: null,
       masterProgressHistory: [],
+      effectiveClosureDispute: sanitizeClosureDispute(report.closureDispute),
     };
   }
 
@@ -102,6 +115,7 @@ export function resolveReportTracking(report, reportsByTicket = {}) {
       effectiveDecision: null,
       consolidatedAt: report.consolidation?.consolidatedAt ?? report.updatedAt,
       masterProgressHistory: [],
+      effectiveClosureDispute: null,
     };
   }
 
@@ -138,6 +152,7 @@ export function resolveReportTracking(report, reportsByTicket = {}) {
     effectiveSolutionConfirmedAt: masterReport.solutionConfirmedAt || null,
     consolidatedAt: report.consolidation?.consolidatedAt ?? report.updatedAt,
     masterProgressHistory,
+    effectiveClosureDispute: sanitizeClosureDispute(masterReport.closureDispute),
   };
 }
 

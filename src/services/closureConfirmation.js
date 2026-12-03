@@ -3,8 +3,6 @@ import { isSecondaryReport } from './municipalDecisions.js';
 import { addAudit } from './reportAudit.js';
 import { notifyReportChange } from './reportNotifications.js';
 
-// TODO: integrar acción Reportar inconformidad / persistencia cuando se integre HU-26
-
 export const DEFAULT_CLOSURE_CONFIRMATION_HOURS = 72;
 export const ATTENDED_STATUS = 'Atendido';
 export const ARCHIVED_CLOSURE_STATUS = 'Cerrado / Archivado';
@@ -121,6 +119,7 @@ export function extractClosureCertificate(report, options = {}) {
       report.solutionConfirmedAt ||
       (report.status || '').trim().toLocaleLowerCase() === ARCHIVED_CLOSURE_STATUS.toLocaleLowerCase(),
   );
+  const hasOpenDispute = report.closureDispute?.status === 'open';
 
   const windowExpired =
     !isConfirmedByCitizen &&
@@ -153,7 +152,8 @@ export function extractClosureCertificate(report, options = {}) {
     solutionConfirmedAt: report.solutionConfirmedAt || null,
     windowExpired,
     isArchived: isConfirmedByCitizen || windowExpired,
-    canConfirmSolution: !isConfirmedByCitizen && withinConfirmationWindow,
+    hasOpenDispute,
+    canConfirmSolution: !isConfirmedByCitizen && !hasOpenDispute && withinConfirmationWindow,
   };
 }
 
@@ -175,6 +175,9 @@ export function applySolutionConfirmation(report, options = {}) {
   const certificate = extractClosureCertificate(report, options);
   if (certificate.isConfirmedByCitizen) {
     throw new Error('La solución de este expediente ya fue confirmada y archivada anteriormente.');
+  }
+  if (certificate.hasOpenDispute) {
+    throw new Error('No se puede archivar mientras exista una inconformidad abierta por revisar.');
   }
   if (certificate.windowExpired) {
     throw new Error(
@@ -213,7 +216,7 @@ export function applySolutionConfirmation(report, options = {}) {
   });
 }
 
-function isAuthorizedCitizen(report, reporterId) {
+export function isAuthorizedCitizen(report, reporterId) {
   if (typeof reporterId !== 'string' || !reporterId.trim()) return false;
   if (report.reporterId === reporterId) return true;
   return Array.isArray(report.confirmations)
