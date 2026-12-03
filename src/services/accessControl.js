@@ -61,13 +61,11 @@ export const ROUTE_PERMISSIONS = [
     allowedRoles: ['administrador'],
     label: 'el módulo de auditoría de expedientes',
   },
-  // TODO: conectar con el panel de administración de usuarios cuando se integre HU-33.
   {
     pattern: /^\/usuarios(\/.*)?$/,
     allowedRoles: ['administrador'],
     label: 'el panel de administración de usuarios',
   },
-  // TODO: conectar con el tablero estadístico y mapa de calor cuando se integren HU-27 y HU-29.
   {
     pattern: /^\/estadisticas(\/.*)?$/,
     allowedRoles: ['gestor', 'administrador'],
@@ -468,7 +466,7 @@ export async function loginRoleSession(
     throw new Error('No se encontró una cuenta interna registrada para ese correo.');
   }
 
-  // TODO: exigir siempre registro previo en HU-31 / HU-33 cuando ambas ramas se fusionen en main.
+  // This local bootstrap fallback must be replaced with trusted authentication before production.
   const roleInfo = ROLE_DEFINITIONS[requestedRole];
   if (!roleInfo) {
     throw new Error('Selecciona un perfil válido para iniciar sesión.');

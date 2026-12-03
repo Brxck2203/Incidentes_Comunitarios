@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   evaluateActionAccess,
+  evaluateRouteAccess,
   getActiveAccessSession,
   subscribeToAccessSession,
 } from '../services/accessControl.js';
@@ -19,6 +20,11 @@ export default function MainLayout() {
     'municipal-admission',
     sessionState.session,
   );
+  const canAccessUsers = evaluateRouteAccess('/usuarios', sessionState.session).allowed;
+  const canAccessStatistics = evaluateRouteAccess(
+    '/estadisticas',
+    sessionState.session,
+  ).allowed;
 
   return <>
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
@@ -28,7 +34,10 @@ export default function MainLayout() {
         <NavLink to="/" end>Reportar</NavLink>
         <NavLink to="/consulta">Consultar ticket</NavLink>
         <NavLink to="/reportes">Mis reportes</NavLink>
+        <NavLink to="/cuenta">Mi cuenta</NavLink>
         {canAccessReception && <NavLink to="/recepcion">Recepción</NavLink>}
+        {canAccessUsers && <NavLink to="/usuarios">Usuarios</NavLink>}
+        {canAccessStatistics && <NavLink to="/estadisticas">Estadísticas</NavLink>}
         <NavLink to="/acceso">
           {sessionState.valid ? `Perfil: ${sessionState.session.roleLabel}` : 'Acceso'}
         </NavLink>
