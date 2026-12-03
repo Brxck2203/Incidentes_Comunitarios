@@ -155,7 +155,9 @@ export default function ReportsPage({ reception = false }) {
   }, [reception, selectedTicket]);
   const confirmedByMe = (report) => Boolean(reporterId && report.confirmations?.some((item) => item.reporterId === reporterId));
   const subscriptions = reception ? [] : reports.filter(confirmedByMe);
-  const adminNotices = reception ? [] : reports.flatMap(report => administrativeNotices(report, reporterId));
+  const adminNotices = reception ? [] : reports
+    .flatMap((report) => administrativeNotices(report, reporterId, trackingMap[report.ticket]))
+    .sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')));
   const resolvedNotifications = subscriptions.filter((report) => !trackingMap[report.ticket]?.masterUnavailable
     && !isActiveReport({ ...report, status: trackingMap[report.ticket]?.effectiveStatus ?? report.status }));
 
