@@ -137,7 +137,6 @@ export function getAuthorizedModulesForRole(roleKey) {
 
 /**
  * Verifica si una cuenta o rol tiene permiso sobre un módulo específico.
- * TODO: utilizar en guardas de navegación y acciones operativas cuando se integre HU-34.
  */
 export function hasModulePermission(subject, moduleKey) {
   if (!subject || typeof moduleKey !== 'string' || !SYSTEM_MODULES[moduleKey]) {

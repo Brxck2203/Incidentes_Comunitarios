@@ -1,10 +1,12 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import RouteAccessGuard from './components/RouteAccessGuard.jsx';
 import MainLayout from './layouts/MainLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import ReportDetailPage from './pages/ReportDetailPage.jsx';
 import PublicLookupPage from './pages/PublicLookupPage.jsx';
+import AccessPortalPage from './pages/AccessPortalPage.jsx';
 import UserAdminPage from './pages/UserAdminPage.jsx';
 import CitizenAccountPage from './pages/CitizenAccountPage.jsx';
 import StatisticsDashboardPage from './pages/StatisticsDashboardPage.jsx';
@@ -19,12 +21,12 @@ export default function App() {
       <Route path="consulta/:ticket" element={<PublicLookupPage />} />
       <Route path="reportes" element={<ReportsPage />} />
       <Route path="reportes/:ticket" element={<ReportDetailPage />} />
+      <Route path="acceso" element={<AccessPortalPage />} />
+      <Route path="recepcion" element={<RouteAccessGuard><ReportsPage reception /></RouteAccessGuard>} />
+      <Route path="recepcion/:ticket" element={<RouteAccessGuard><ReportDetailPage /></RouteAccessGuard>} />
       <Route path="cuenta" element={<CitizenAccountPage />} />
-      <Route path="recepcion" element={<ReportsPage reception />} />
-      <Route path="recepcion/:ticket" element={<ReportDetailPage />} />
-      {/* TODO: proteger ruta según rol Administrador cuando se integre HU-34 */}
-      <Route path="usuarios" element={<UserAdminPage />} />
-      <Route path="estadisticas" element={<StatisticsDashboardPage />} />
+      <Route path="usuarios" element={<RouteAccessGuard><UserAdminPage /></RouteAccessGuard>} />
+      <Route path="estadisticas" element={<RouteAccessGuard><StatisticsDashboardPage /></RouteAccessGuard>} />
       <Route path="*" element={<NotFoundPage />} />
     </Route>
   </Routes></BrowserRouter></ErrorBoundary>;

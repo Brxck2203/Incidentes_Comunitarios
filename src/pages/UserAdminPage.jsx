@@ -21,7 +21,6 @@ function formatDateTime(value) {
   return Number.isNaN(date.getTime()) ? 'No disponible' : date.toLocaleString('es-CR');
 }
 
-// TODO: restringir el acceso a esta pantalla únicamente al perfil Administrador cuando se integre HU-34
 export default function UserAdminPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
