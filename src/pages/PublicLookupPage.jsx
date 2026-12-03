@@ -83,7 +83,7 @@ export default function PublicLookupPage() {
           <input
             type="search"
             maxLength={128}
-            placeholder="Ejemplo: RC-..."
+            placeholder="Ejemplo: RC-1001"
             value={inputCode}
             disabled={loading}
             onChange={(event) => setInputCode(event.target.value)}

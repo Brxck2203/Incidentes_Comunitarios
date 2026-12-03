@@ -121,22 +121,51 @@ export function getCurrentReporterId() {
   }
 }
 
+function nextReportTicket(existingKeys) {
+  let maxNumber = 1000;
+  for (const key of existingKeys) {
+    if (typeof key !== 'string') continue;
+    const match = /^RC-(\d+)$/i.exec(key.trim());
+    if (!match) continue;
+    const value = Number.parseInt(match[1], 10);
+    if (Number.isSafeInteger(value) && value > maxNumber) {
+      maxNumber = value;
+    }
+  }
+  return `RC-${maxNumber + 1}`;
+}
+
 export async function createReport({ audio, photos, position, capturedAt, reporterId = null, category = '' } = {}) {
   const normalizedPhotos = validatePhotos(photos);
   if (!audio?.size && !normalizedPhotos.length) throw new Error('Graba una nota de voz o adjunta una fotografía.');
   validatePosition(position);
   if (category && !categories.includes(category)) throw new Error('Selecciona una categoría válida.');
   const createdAt = new Date().toISOString();
-  const ticket = `RC-${crypto.randomUUID()}`;
-  const report = {
-    ticket, createdAt, capturedAt, updatedAt: createdAt, status: 'Registrado / Recibido',
-    audio, photos: normalizedPhotos, position, originalPosition: position, description: '', transcription: '',
-    category, references: '', receptionEvent: 'Nuevo reporte', reporterId, confirmations: [], severity: '',
-    history: [{ at: createdAt, action: 'Reporte registrado' }],
-  };
-  await transaction('readwrite', (store) => store.add(initialAudit(report)));
-  notifyReportChange({ type: 'created', ticket });
-  return initialAudit(report);
+  const report = await transaction('readwrite', (store, done, abort) => {
+    const keysRequest = typeof store.getAllKeys === 'function' ? store.getAllKeys() : store.getAll();
+    keysRequest.onsuccess = () => {
+      try {
+        const existingKeys = Array.isArray(keysRequest.result)
+          ? keysRequest.result.map((entry) => (typeof entry === 'string' ? entry : entry?.ticket))
+          : [];
+        const ticket = nextReportTicket(existingKeys);
+        const nextReport = initialAudit({
+          ticket, createdAt, capturedAt, updatedAt: createdAt, status: 'Registrado / Recibido',
+          audio, photos: normalizedPhotos, position, originalPosition: position, description: '', transcription: '',
+          category, references: '', receptionEvent: 'Nuevo reporte', reporterId, confirmations: [], severity: '',
+          history: [{ at: createdAt, action: 'Reporte registrado' }],
+        });
+        const addRequest = store.add(nextReport);
+        addRequest.onsuccess = () => done(nextReport);
+        addRequest.onerror = () => abort(new Error('No se pudo registrar el reporte.'));
+      } catch (failure) {
+        abort(failure);
+      }
+    };
+    keysRequest.onerror = () => abort(new Error('No se pudo generar el número de ticket.'));
+  });
+  notifyReportChange({ type: 'created', ticket: report.ticket });
+  return report;
 }
 
 export function complementReport(ticket, details, photos) {
