@@ -11,6 +11,9 @@ import UserAdminPage from './pages/UserAdminPage.jsx';
 import CitizenAccountPage from './pages/CitizenAccountPage.jsx';
 import StatisticsDashboardPage from './pages/StatisticsDashboardPage.jsx';
 import CrewInboxPage from './pages/CrewInboxPage.jsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
+import SimulatedMailboxPage from './pages/SimulatedMailboxPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import './App.css';
 
@@ -27,6 +30,9 @@ export default function App() {
       <Route path="recepcion/:ticket" element={<RouteAccessGuard><ReportDetailPage /></RouteAccessGuard>} />
       <Route path="cuadrilla" element={<RouteAccessGuard><CrewInboxPage /></RouteAccessGuard>} />
       <Route path="cuenta" element={<CitizenAccountPage />} />
+      <Route path="cuenta/recuperar" element={<ForgotPasswordPage />} />
+      <Route path="cuenta/restablecer" element={<ResetPasswordPage />} />
+      <Route path="cuenta/correo-simulado" element={<SimulatedMailboxPage />} />
       <Route path="usuarios" element={<RouteAccessGuard><UserAdminPage /></RouteAccessGuard>} />
       <Route path="estadisticas" element={<RouteAccessGuard><StatisticsDashboardPage /></RouteAccessGuard>} />
       <Route path="*" element={<NotFoundPage />} />

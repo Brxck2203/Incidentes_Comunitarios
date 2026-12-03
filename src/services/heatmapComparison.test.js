@@ -103,12 +103,19 @@ test('compareHeatmapPeriods procesa 2500 reportes en menos de 250 ms', () => {
   const warmupReports = reports.slice(0, 250);
   compareHeatmapPeriods(warmupReports, { periodA, periodB });
   compareHeatmapPeriods(warmupReports, { periodA, periodB });
-  const start = performance.now();
-  const result = compareHeatmapPeriods(reports, { periodA, periodB });
-  const elapsedMs = performance.now() - start;
+  compareHeatmapPeriods(reports, { periodA, periodB });
+  const measurements = [];
+  let result;
+  for (let run = 0; run < 3; run += 1) {
+    const start = performance.now();
+    result = compareHeatmapPeriods(reports, { periodA, periodB });
+    measurements.push(performance.now() - start);
+  }
+  measurements.sort((a, b) => a - b);
+  const medianMs = measurements[1];
 
   assert.equal(result.totals.periodA, 1250);
   assert.equal(result.totals.periodB, 1250);
   assert.ok(result.cells.length > 0);
-  assert.ok(elapsedMs < 250, `Tiempo excesivo de comparación: ${elapsedMs.toFixed(2)} ms`);
+  assert.ok(medianMs < 250, `Tiempo excesivo de comparación: ${medianMs.toFixed(2)} ms`);
 });

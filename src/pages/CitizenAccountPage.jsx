@@ -295,7 +295,11 @@ export default function CitizenAccountPage() {
             )}
           </div>
 
-          {/* TODO: agregar enlace "Olvidé mi contraseña" cuando se integre HU-32 */}
+          {mode === 'login' && (
+            <p className="citizen-auth-recovery-link">
+              <Link to="/cuenta/recuperar">Olvidé mi contraseña</Link>
+            </p>
+          )}
           <div className="actions">
             <button type="submit" disabled={busy}>
               {busy

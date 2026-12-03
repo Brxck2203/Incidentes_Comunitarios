@@ -31,7 +31,7 @@ Comparar las zonas con reportes georreferenciados de dos periodos para identific
 
 - `npm run lint`: **0 errores; 7 advertencias preexistentes**.
 - `npm test`: **41/41 pruebas aprobadas**, incluida la integración HU-30 desde IndexedDB simulado.
-- `node --test --test-concurrency=1 src/services/*.test.js`: **82/82 pruebas aprobadas**, incluida la comparación de 2 500 reportes en menos de 250 ms tras calentar el cálculo con una muestra pequeña.
+- `node --test --test-concurrency=1 src/services/*.test.js`: **82/82 pruebas aprobadas**, incluida la comparación de 2 500 reportes con una mediana inferior a 250 ms tras el calentamiento.
 - `npm run build`: **compilación exitosa**, 302 módulos transformados. Vite informa que el chunk principal supera 500 kB; la dependencia PDF se mantiene en un chunk dinámico.
 - En ejecución concurrente, varios tests de rendimiento existentes superaron sus umbrales de 250 ms; la ejecución secuencial aprobó todos los tests.
 

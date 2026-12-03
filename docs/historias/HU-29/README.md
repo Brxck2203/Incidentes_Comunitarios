@@ -35,7 +35,7 @@ Permitir a las autoridades y gestores municipales activar una vista de mapa de c
 - Activar la vista de mapa de calor en `/estadisticas` y comprobar que las celdas con mayor acumulación de reportes se resalten con la escala de color e intensidad correspondiente: **implementado** (`StatisticsPage.jsx` + `IncidentHeatmapView.jsx`) y **verificado en lógica de negocio** (`src/services/incidentHeatmap.test.js`).
 - Filtrar por cada categoría (`Baches`, `Basura clandestina`, `Ramas/arbolado`, `Aceras dañadas`) verificando que solo se representen puntos críticos de esa categoría, y volver a «Todas las categorías» comprobando el restablecimiento completo: **verificado** (`src/services/incidentHeatmap.test.js` y `tests/HU-29.test.js`).
 - Verificar que reportes `Atendido` / `Resuelto` aporten a la reincidencia histórica, que `Desestimado` quede excluido y que los casos consolidados no dupliquen el conteo: **verificado** (`tests/HU-29.test.js`).
-- Comprobar el manejo seguro de `0` reportes registrados, de reportes sin coordenadas válidas (contados aparte sin fallar) y el rendimiento con 2 500 reportes georreferenciados (~18 ms, RNF-03): **verificado**.
+- Comprobar el manejo seguro de `0` reportes registrados, de reportes sin coordenadas válidas (contados aparte sin fallar) y el rendimiento con 2 500 reportes georreferenciados (<250 ms en la mediana de 3 mediciones tras calentamiento, RNF-03): **verificado**.
 - Resultados reales ejecutados localmente:
   - `npm run lint` (`oxlint`): **0 errores** y **0 advertencias nuevas** (solo las 6 advertencias preexistentes en `main`).
   - `npm test` (`tests/*.test.js`): **22/22 pruebas aprobadas** (incluye `tests/HU-29.test.js`).
