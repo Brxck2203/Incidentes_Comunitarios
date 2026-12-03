@@ -11,6 +11,7 @@ export default function MainLayout() {
         <NavLink to="/reportes">Mis reportes</NavLink>
         <NavLink to="/cuenta">Mi cuenta</NavLink>
         <NavLink to="/recepcion">Recepción</NavLink>
+        <NavLink to="/usuarios">Usuarios</NavLink>
         <NavLink to="/estadisticas">Estadísticas</NavLink>
       </nav>
     </header>
