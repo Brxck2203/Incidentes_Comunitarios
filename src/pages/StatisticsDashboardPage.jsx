@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { categories, getReports } from '../services/reportRepository.js';
 import { subscribeToReportChanges } from '../services/reportNotifications.js';
 import { computeMunicipalStatistics } from '../services/statisticsMetrics.js';
+import StatisticsExportMenu from '../components/StatisticsExportMenu.jsx';
 import '../components/StatisticsDashboard.css';
 
 function statusBarColor(status) {
@@ -125,10 +126,16 @@ export default function StatisticsDashboardPage({
             Consulta el volumen de incidentes por estado, los casos resueltos por categoría y el tiempo promedio de resolución de cada dependencia.
           </p>
         </div>
-        {/* TODO: enchufar botón "Exportar reporte" (PDF/CSV) pasando computed.stats cuando se integre HU-28 */}
-        {typeof renderHeaderActions === 'function' && computed.stats
-          ? renderHeaderActions(computed.stats)
-          : null}
+        <div className="stats-header-actions">
+          {computed.stats && <StatisticsExportMenu
+            stats={computed.stats}
+            disabled={loading || Boolean(loadError || computed.filterError)
+              || computed.stats.totals.totalIncidents === 0}
+          />}
+          {typeof renderHeaderActions === 'function' && computed.stats
+            ? renderHeaderActions(computed.stats)
+            : null}
+        </div>
       </div>
 
       <fieldset className="stats-filters-card">
