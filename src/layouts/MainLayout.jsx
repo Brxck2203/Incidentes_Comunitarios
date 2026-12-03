@@ -20,6 +20,7 @@ export default function MainLayout() {
     'municipal-admission',
     sessionState.session,
   );
+  const canAccessCrewInbox = evaluateRouteAccess('/cuadrilla', sessionState.session).allowed;
   const canAccessUsers = evaluateRouteAccess('/usuarios', sessionState.session).allowed;
   const canAccessStatistics = evaluateRouteAccess(
     '/estadisticas',
@@ -36,6 +37,7 @@ export default function MainLayout() {
         <NavLink to="/reportes">Mis reportes</NavLink>
         <NavLink to="/cuenta">Mi cuenta</NavLink>
         {canAccessReception && <NavLink to="/recepcion">Recepción</NavLink>}
+        {canAccessCrewInbox && <NavLink to="/cuadrilla">Bandeja de cuadrilla</NavLink>}
         {canAccessUsers && <NavLink to="/usuarios">Usuarios</NavLink>}
         {canAccessStatistics && <NavLink to="/estadisticas">Estadísticas</NavLink>}
         <NavLink to="/acceso">

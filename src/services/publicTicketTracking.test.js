@@ -79,6 +79,65 @@ test('buildPublicTicketView construye la línea de tiempo con etapas reales ocur
   assert.equal('confirmations' in view, false);
 });
 
+test('buildPublicTicketView publica causal y explicación de desestimación sin divulgar responsables', () => {
+  const report = {
+    ticket: 'RC-710',
+    status: 'Desestimado',
+    municipalDecision: {
+      action: 'dismiss',
+      cause: 'Fuera de jurisdicción cantonal',
+      justification: 'La ubicación pertenece a otro cantón.',
+      at: '2026-11-18T10:00:00.000Z',
+      responsible: 'Funcionario Privado',
+    },
+    history: [],
+  };
+
+  const view = buildPublicTicketView(report);
+
+  assert.deepEqual(view.outcome, {
+    type: 'dismissed',
+    cause: 'Fuera de jurisdicción cantonal',
+    explanation: 'La ubicación pertenece a otro cantón.',
+    at: '2026-11-18T10:00:00.000Z',
+  });
+  assert.doesNotMatch(JSON.stringify(view), /Funcionario Privado|responsible|reporterId|confirmations|position|worker/);
+});
+
+test('buildPublicTicketView publica nota y evidencia de cierre; admite cierre sin fotografías', () => {
+  const report = {
+    ticket: 'RC-711',
+    status: 'Atendido',
+    assignment: { department: 'Red Vial', crew: 'Cuadrilla privada' },
+    technicalClosure: {
+      at: '2026-11-19T10:00:00.000Z',
+      note: 'La superficie fue reparada.',
+      worker: 'Encargado Privado',
+      photos: [new Blob(['imagen'], { type: 'image/png' })],
+    },
+    history: [],
+  };
+
+  const view = buildPublicTicketView(report);
+  assert.equal(view.outcome.type, 'closed');
+  assert.equal(view.outcome.note, 'La superficie fue reparada.');
+  assert.equal(view.outcome.department, 'Red Vial');
+  assert.equal(view.outcome.photos.length, 1);
+  assert.doesNotMatch(JSON.stringify(view), /Encargado Privado|Cuadrilla privada|worker|reporterId|confirmations|position/);
+
+  const withoutPhoto = buildPublicTicketView({
+    ...report,
+    ticket: 'RC-712',
+    technicalClosure: {
+      at: report.technicalClosure.at,
+      note: report.technicalClosure.note,
+      photos: [{ type: 'image/png', worker: 'dato privado' }],
+    },
+  });
+  assert.deepEqual(withoutPhoto.outcome.photos, []);
+  assert.doesNotMatch(JSON.stringify(withoutPhoto), /dato privado|worker/);
+});
+
 test('buildPublicTicketView deriva el estado y línea de tiempo del caso maestro cuando se consulta un ticket secundario consolidado', () => {
   const master = {
     ticket: 'RC-800',
@@ -86,6 +145,14 @@ test('buildPublicTicketView deriva el estado y línea de tiempo del caso maestro
     updatedAt: '2026-11-15T16:00:00.000Z',
     status: 'Resuelto',
     category: 'Basura clandestina',
+    municipalDecision: { action: 'admit', at: '2026-11-12T10:00:00.000Z', responsible: 'Gestor privado' },
+    assignment: { department: 'Servicios Ambientales' },
+    technicalClosure: {
+      at: '2026-11-15T16:00:00.000Z',
+      note: 'Se retiró el material.',
+      worker: 'Cuadrilla privada',
+      photos: [new Blob(['foto'], { type: 'image/jpeg' })],
+    },
     isMaster: true,
     secondaryTickets: ['RC-801', 'RC-802'],
     history: [
@@ -124,7 +191,26 @@ test('buildPublicTicketView deriva el estado y línea de tiempo del caso maestro
   assert.equal(view.isJointAttention, true);
   assert.equal(view.masterTicket, 'RC-800');
   assert.equal(view.currentStage, 'Atendido');
+  assert.equal(view.outcome.type, 'closed');
+  assert.equal(view.outcome.note, 'Se retiró el material.');
+  assert.equal(view.outcome.department, 'Servicios Ambientales');
+  assert.equal(view.outcome.photos.length, 1);
   assert.ok(view.timeline.some((step) => step.stage === 'Atendido'));
   // No debe filtrar el código del otro vecino secundario (RC-802)
-  assert.doesNotMatch(JSON.stringify(view), /RC-802/);
+  assert.doesNotMatch(JSON.stringify(view), /RC-802|Gestor privado|Cuadrilla privada|worker|reporterId|confirmations|position/);
+});
+
+test('buildPublicTicketView omite el resultado si el expediente maestro no está disponible', () => {
+  const secondary = {
+    ticket: 'RC-813',
+    status: 'Registrado / Recibido',
+    masterTicket: 'RC-812',
+    technicalClosure: {
+      note: 'No debe usarse el cierre secundario.',
+      photos: [new Blob(['foto'], { type: 'image/png' })],
+    },
+  };
+  const view = buildPublicTicketView(secondary);
+  assert.equal(view.masterUnavailable, true);
+  assert.equal(view.outcome, null);
 });

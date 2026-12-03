@@ -20,8 +20,7 @@ export const ROLE_DEFINITIONS = {
   cuadrilla: {
     key: 'cuadrilla',
     label: 'Encargado de Cuadrilla',
-    // TODO: redirigir a '/cuadrilla' cuando se integre la bandeja operativa de HU-17.
-    allowedHomeRoute: '/acceso',
+    allowedHomeRoute: '/cuadrilla',
   },
   gestor: {
     key: 'gestor',
@@ -39,6 +38,8 @@ export const ACTION_PERMISSIONS = {
   'municipal-admission': ['gestor', 'administrador'],
   'crew-assignment': ['gestor', 'administrador'],
   'technical-closure': ['cuadrilla', 'gestor', 'administrador'],
+  'crew-start-attention': ['cuadrilla', 'gestor', 'administrador'],
+  'closure-dispute-review': ['gestor', 'administrador'],
   'audit-log': ['administrador'],
   'user-administration': ['administrador'],
 };
@@ -71,7 +72,6 @@ export const ROUTE_PERMISSIONS = [
     allowedRoles: ['gestor', 'administrador'],
     label: 'el módulo de estadísticas municipales',
   },
-  // TODO: conectar con la bandeja operativa móvil cuando se integre HU-17.
   {
     pattern: /^\/cuadrilla(\/.*)?$/,
     allowedRoles: ['cuadrilla', 'gestor', 'administrador'],

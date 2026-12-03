@@ -1,0 +1,84 @@
+.crew-inbox-location-actions,
+.crew-work-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin: 1rem 0;
+}
+
+.crew-work-order-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.crew-work-order {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #94a3b8;
+  border-radius: .75rem;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 10%);
+}
+
+.crew-work-order header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.crew-work-order h2 {
+  margin: 0;
+}
+
+.crew-work-order dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+  margin: 1rem 0;
+}
+
+.crew-work-order dt {
+  color: #334155;
+  font-weight: 700;
+}
+
+.crew-work-order dd {
+  margin: .2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.crew-work-order-status {
+  padding: .35rem .7rem;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.status-assigned {
+  background: #1d4ed8;
+}
+
+.status-attention {
+  background: #7e22ce;
+}
+
+.crew-work-order .location-map {
+  min-height: 16rem;
+  margin: .75rem 0;
+}
+
+.crew-work-order-actions button,
+.crew-work-order-actions .button-link,
+.crew-inbox-location-actions button {
+  min-height: 48px;
+}
+
+.crew-work-order a:not(.button-link) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-weight: 700;
+}

@@ -8,7 +8,6 @@ import {
 } from '../src/services/reportRepository.js';
 import {
   CITIZEN_DB_NAME,
-  CITIZEN_STORE_NAME,
   GENERIC_LOGIN_ERROR,
   buildCitizenPortfolio,
   getCurrentSession,
@@ -16,145 +15,9 @@ import {
   logoutCurrentSession,
   registerCitizenAccount,
 } from '../src/services/citizenAuth.js';
+import { setupMultiDbEnvironment } from './helpers/multiDbIndexedDB.js';
 
 const samplePhoto = () => new Blob(['evidencia'], { type: 'image/jpeg' });
-
-function setupMultiDbEnvironment() {
-  const storageMap = new Map();
-  globalThis.localStorage = {
-    getItem: (key) => (storageMap.has(key) ? storageMap.get(key) : null),
-    setItem: (key, val) => storageMap.set(key, String(val)),
-    removeItem: (key) => storageMap.delete(key),
-  };
-
-  const dbs = {
-    'reporte-ciudadano': {
-      version: 0,
-      keyField: 'ticket',
-      storeName: 'reports',
-      records: new Map(),
-      indexes: new Set(),
-    },
-    [CITIZEN_DB_NAME]: {
-      version: 0,
-      keyField: 'id',
-      storeName: CITIZEN_STORE_NAME,
-      records: new Map(),
-      indexes: new Set(),
-    },
-  };
-
-  const indexedDBMock = {
-    open(dbName, requestedVersion) {
-      const target = dbs[dbName];
-      assert.ok(target, `Base inesperada: ${dbName}`);
-
-      const storeMeta = {
-        indexNames: { contains: (idx) => target.indexes.has(idx) },
-        createIndex: (idx) => target.indexes.add(idx),
-      };
-
-      const dbHandle = {
-        objectStoreNames: {
-          contains: (name) => name === target.storeName && target.version >= 1,
-        },
-        close: () => {},
-        createObjectStore: (name) => {
-          assert.equal(name, target.storeName);
-          return storeMeta;
-        },
-        transaction(storeName) {
-          assert.equal(storeName, target.storeName);
-          let pending = 0;
-          let timer = null;
-          let aborted = false;
-
-          const tx = {
-            oncomplete: null,
-            onabort: null,
-            onerror: null,
-            abort() {
-              if (aborted) return;
-              aborted = true;
-              if (timer) clearTimeout(timer);
-              setTimeout(() => tx.onabort?.(), 0);
-            },
-            objectStore() {
-              const runAsync = (fn) => {
-                const req = { onsuccess: null, onerror: null, transaction: tx };
-                pending += 1;
-                if (timer) clearTimeout(timer);
-                setTimeout(() => {
-                  if (aborted) return;
-                  try {
-                    req.result = fn();
-                    req.onsuccess?.();
-                  } catch (err) {
-                    req.error = err;
-                    req.onerror?.();
-                  }
-                  pending -= 1;
-                  if (pending === 0 && !aborted) {
-                    timer = setTimeout(() => tx.oncomplete?.(), 0);
-                  }
-                }, 0);
-                return req;
-              };
-
-              return {
-                get: (key) => runAsync(() => target.records.get(key)),
-                getAll: () => runAsync(() => Array.from(target.records.values())),
-                add: (val) =>
-                  runAsync(() => {
-                    const k = val[target.keyField];
-                    if (target.records.has(k)) throw new Error('duplicate key');
-                    target.records.set(k, val);
-                    return k;
-                  }),
-                put: (val) =>
-                  runAsync(() => {
-                    const k = val[target.keyField];
-                    target.records.set(k, val);
-                    return k;
-                  }),
-                index: (name) => ({
-                  getAll: (filterVal) =>
-                    runAsync(() =>
-                      Array.from(target.records.values()).filter(
-                        (item) => item[name] === filterVal,
-                      ),
-                    ),
-                }),
-              };
-            },
-          };
-          return tx;
-        },
-      };
-
-      const openReq = {
-        result: dbHandle,
-        onsuccess: null,
-        onerror: null,
-        onupgradeneeded: null,
-        onblocked: null,
-      };
-      setTimeout(() => {
-        if (requestedVersion > target.version) {
-          openReq.transaction = { objectStore: () => storeMeta };
-          openReq.onupgradeneeded?.();
-          target.version = requestedVersion;
-        }
-        openReq.onsuccess?.();
-      }, 0);
-      return openReq;
-    },
-  };
-
-  globalThis.window = { indexedDB: indexedDBMock };
-  globalThis.indexedDB = indexedDBMock;
-  return { dbs, storageMap };
-}
 
 test('HU-31: registro, inicio de sesión, aislamiento entre cuentas, expiración por inactividad y portafolio de reportes publicados y respaldados', async () => {
   const { dbs } = setupMultiDbEnvironment();

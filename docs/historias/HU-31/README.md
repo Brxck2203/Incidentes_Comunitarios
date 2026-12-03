@@ -24,7 +24,7 @@ Permitir al ciudadano crear una cuenta con correo electrónico y contraseña cif
 ## Base y coordinación
 
 - HU-01 / HU-02 / HU-03 y HU-10 (`src/services/reportRepository.js`, `src/services/reportEndorsements.js`): reutiliza `reporterId` y `report.confirmations` para vincular publicaciones y respaldos vecinales sin tocar el repositorio de reportes, y `resolveReportsListTracking` (`src/services/consolidatedTracking.js`, HU-09) para reflejar el avance vigente en tickets consolidados.
-- HU-32 (RF-18 — Recuperación de contraseña, Brack Rivas): fuera del alcance de esta historia; no se implementa restablecimiento de contraseña (`TODO` documentado).
+- HU-32 (RF-18 — Recuperación de contraseña, Brack Rivas): historia complementaria implementada en `docs/historias/HU-32/README.md`; conserva la base ciudadana separada y su versión 1.
 - HU-33 (RF-19 — Administración de cuentas internas y catálogo de roles, Jason Martínez): las cuentas ciudadanas utilizan el mismo identificador de rol (`role: 'ciudadano'`, `roleLabel: 'Ciudadano'`) en una base separada para no interferir con el padrón interno de funcionarios.
 - HU-34 (RF-19 — Bloqueo de acceso por rol, Joan Cordero): la estructura de sesión (`role`, `active`, `expiresAt`) queda preparada para que el guardián de rutas y acciones valide permisos y sesiones caducadas.
 - `src/App.jsx` y `src/layouts/MainLayout.jsx`: únicos archivos compartidos modificados para exponer la ruta `/cuenta`.

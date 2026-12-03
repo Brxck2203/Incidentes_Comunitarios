@@ -82,7 +82,7 @@ function hexToBytes(hex) {
   return out;
 }
 
-function timingSafeEqualHex(a, b) {
+export function timingSafeEqualHex(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
     return false;
   }
@@ -154,7 +154,7 @@ export async function verifyPasswordCredential(password, credential) {
   return timingSafeEqualHex(candidate.hashHex, credential.hashHex);
 }
 
-export function validateCitizenRegistrationInput({ email, password }) {
+export function normalizeCitizenEmail(email) {
   const rawEmail = typeof email === 'string' ? email.trim() : '';
   if (!rawEmail) {
     throw new Error('Ingresa un correo electrónico.');
@@ -162,7 +162,12 @@ export function validateCitizenRegistrationInput({ email, password }) {
   if (rawEmail.length > 160 || !EMAIL_PATTERN.test(rawEmail)) {
     throw new Error('Ingresa un correo electrónico con formato válido.');
   }
+  return rawEmail.toLocaleLowerCase();
+}
 
+export function validateCitizenRegistrationInput(input = {}) {
+  const email = normalizeCitizenEmail(input?.email);
+  const password = input?.password;
   if (typeof password !== 'string' || !password.trim()) {
     throw new Error('Ingresa una contraseña válida.');
   }
@@ -173,7 +178,7 @@ export function validateCitizenRegistrationInput({ email, password }) {
   }
 
   return {
-    email: rawEmail.toLocaleLowerCase(),
+    email,
     password,
   };
 }
@@ -237,7 +242,7 @@ function openCitizenDatabase() {
   });
 }
 
-async function citizenTransaction(mode, action) {
+export async function citizenTransaction(mode, action) {
   const database = await openCitizenDatabase();
   return new Promise((resolve, reject) => {
     let tx;
@@ -473,7 +478,6 @@ export async function registerCitizenAccount(
 
 /**
  * Autentica a un ciudadano existente usando mensajes de error genéricos ante fallos de credencial.
- * TODO: integrar recuperación de contraseña cuando se implemente HU-32.
  */
 export async function loginCitizenAccount(
   input = {},

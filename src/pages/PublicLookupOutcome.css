@@ -1,0 +1,26 @@
+.public-outcome {
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  border: 2px solid #123f73;
+  border-radius: .65rem;
+  background: #f8fafc;
+}
+
+.public-outcome h3 {
+  margin-top: 0;
+  color: #123f73;
+}
+
+.public-outcome dl {
+  display: grid;
+  gap: .75rem;
+}
+
+.public-outcome dd {
+  margin: .2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.public-outcome .evidence img {
+  max-width: 100%;
+}

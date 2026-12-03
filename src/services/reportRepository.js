@@ -5,6 +5,7 @@ import { validateTechnicalClosure } from './technicalClosure.js';
 import { isActiveReport, severityLevels } from './reportPriority.js';
 import { nearbyMatches } from './reportDuplicates.js';
 import { applyMunicipalDecision, isSecondaryReport } from './municipalDecisions.js';
+import { validateStartAttention } from './crewWorkOrders.js';
 
 export const categories = ['Baches', 'Basura clandestina', 'Ramas/arbolado', 'Aceras dañadas'];
 
@@ -407,6 +408,38 @@ export function assignReportCrew(ticket, input) {
     };
     request.onerror = () => fail('No se pudo consultar el reporte.');
   }).then((report) => { notifyReportChange({ type: 'updated', ticket }); return report; });
+}
+
+export function startAttention(ticket, input) {
+  if (typeof ticket !== 'string' || !ticket.trim()) {
+    return Promise.reject(new Error('Ticket inválido.'));
+  }
+  return transaction('readwrite', (store, done, fail) => {
+    const request = store.get(ticket.trim());
+    request.onsuccess = () => {
+      try {
+        const current = request.result;
+        if (!current) throw new Error('La orden no existe.');
+        const updated = validateStartAttention(current, input);
+        const event = updated.history.at(-1);
+        const audited = addAudit(current, updated, {
+          action: 'Atención de la orden iniciada',
+          actor: event.worker,
+          role: 'cuadrilla',
+          at: event.at,
+        });
+        const write = store.put(audited);
+        write.onsuccess = () => done(audited);
+        write.onerror = () => fail('No se pudo guardar el inicio de atención.');
+      } catch (error) {
+        fail(error);
+      }
+    };
+    request.onerror = () => fail('No se pudo leer la orden solicitada.');
+  }).then((report) => {
+    notifyReportChange({ type: 'updated', ticket: report.ticket });
+    return report;
+  });
 }
 
 export function closeTechnicalOrder(ticket, input) {

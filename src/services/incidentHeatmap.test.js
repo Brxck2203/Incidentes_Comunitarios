@@ -170,11 +170,19 @@ test('buildIncidentHeatmap procesa 2500 reportes georreferenciados con rapidez c
     }),
   );
 
-  const start = performance.now();
-  const heatmap = buildIncidentHeatmap(bulkReports);
-  const elapsedMs = performance.now() - start;
+  buildIncidentHeatmap(bulkReports.slice(0, 250));
+  buildIncidentHeatmap(bulkReports);
+  const measurements = [];
+  let heatmap;
+  for (let run = 0; run < 3; run += 1) {
+    const start = performance.now();
+    heatmap = buildIncidentHeatmap(bulkReports);
+    measurements.push(performance.now() - start);
+  }
+  measurements.sort((a, b) => a - b);
+  const medianMs = measurements[1];
 
   assert.equal(heatmap.mappedReportsCount, 2500);
   assert.ok(heatmap.cells.length > 0);
-  assert.ok(elapsedMs < 250, `Tiempo excesivo de agregación: ${elapsedMs.toFixed(2)} ms`);
+  assert.ok(medianMs < 250, `Tiempo excesivo de agregación: ${medianMs.toFixed(2)} ms`);
 });

@@ -1,0 +1,41 @@
+.closure-dispute-form {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #b45309;
+  border-radius: .65rem;
+  background: #fffbeb;
+}
+
+.closure-dispute-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  margin-top: .5rem;
+  padding: .75rem;
+  border: 1px solid #64748b;
+  border-radius: .4rem;
+  font: inherit;
+}
+
+.closure-dispute-open-notice,
+.closure-dispute-indicator {
+  padding: .75rem 1rem;
+  border: 2px solid #b45309;
+  border-radius: .5rem;
+  background: #fffbeb;
+  color: #713f12;
+  font-weight: 650;
+}
+
+.closure-dispute-review {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 2px solid #b45309;
+  border-radius: .75rem;
+  background: #fffbeb;
+}
+
+.closure-dispute-review button,
+.closure-dispute-form button {
+  min-height: 48px;
+}
