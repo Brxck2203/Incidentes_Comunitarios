@@ -1,6 +1,5 @@
 import { getConsolidatedTrackingForTicket, resolveReportTracking } from './consolidatedTracking.js';
-
-// TODO: mostrar dictamen de desestimación y fotografía de cierre cuando se integre HU-20
+import { municipalDecisionStatuses } from './municipalDecisions.js';
 
 const TICKET_CODE_PATTERN = /^RC-[A-Za-z0-9_-]{2,120}$/i;
 
@@ -217,10 +216,51 @@ export function buildPublicTimeline(report, tracking = null) {
  * Construye de forma pura la vista pública saneada de un reporte (HU-19 / RNF-05).
  * No incluye reporterId, confirmations, position, originalPosition, audio, photos ni nombres de funcionarios.
  */
-export function buildPublicTicketView(report, reportsByTicket = {}) {
+function buildPublicOutcome(report, tracking, rawEffectiveStatus, currentStage) {
+  if (tracking?.masterUnavailable) return null;
+
+  const decision = tracking?.effectiveDecision ?? report.municipalDecision;
+  if (
+    decision?.action === 'dismiss' ||
+    normalizePublicStageName(rawEffectiveStatus) === municipalDecisionStatuses.dismissed
+  ) {
+    return {
+      type: 'dismissed',
+      cause: typeof decision?.cause === 'string' ? decision.cause : '',
+      explanation: typeof decision?.justification === 'string' ? decision.justification : '',
+      at: decision?.at || null,
+    };
+  }
+
+  const closedStatus = typeof rawEffectiveStatus === 'string'
+    && /cerrado|archivado/i.test(rawEffectiveStatus);
+  if (currentStage !== 'Atendido' && !closedStatus) return null;
+
+  const closure = tracking?.isConsolidatedSecondary
+    ? tracking.effectiveClosure
+    : report.technicalClosure || report.closure || null;
+  const photos = Array.isArray(closure?.photos)
+    ? closure.photos.filter((photo) => typeof Blob !== 'undefined'
+      && photo instanceof Blob
+      && photo.size > 0
+      && photo.type.startsWith('image/'))
+    : [];
+
+  return {
+    type: 'closed',
+    note: typeof closure?.note === 'string' ? closure.note : '',
+    photos,
+    at: closure?.at || closure?.closedAt || null,
+    department: typeof closure?.department === 'string'
+      ? closure.department
+      : (typeof report.assignment?.department === 'string' ? report.assignment.department : ''),
+  };
+}
+
+export function buildPublicTicketView(report, reportsByTicket = {}, resolvedTracking = null) {
   if (!report || !report.ticket) return null;
 
-  const tracking = resolveReportTracking(report, reportsByTicket);
+  const tracking = resolvedTracking || resolveReportTracking(report, reportsByTicket);
   const isJoint = Boolean(tracking?.isConsolidatedSecondary);
   const masterUnavailable = Boolean(tracking?.masterUnavailable);
   const rawEffectiveStatus = isJoint
@@ -244,6 +284,7 @@ export function buildPublicTicketView(report, reportsByTicket = {}) {
     masterTicket: isJoint ? (tracking?.masterTicket || null) : null,
     masterUnavailable,
     timeline,
+    outcome: buildPublicOutcome(report, tracking, rawEffectiveStatus, currentStage),
   };
 }
 
@@ -262,24 +303,5 @@ export async function lookupPublicTicket(rawTicket) {
     return null;
   }
 
-  const isJoint = Boolean(tracking?.isConsolidatedSecondary);
-  const masterUnavailable = Boolean(tracking?.masterUnavailable);
-  const rawEffectiveStatus = isJoint
-    ? (masterUnavailable ? null : tracking.effectiveStatus)
-    : report.status;
-
-  return {
-    ticket: report.ticket,
-    category: report.category || 'Sin clasificar',
-    createdAt: report.createdAt || null,
-    updatedAt: (isJoint && !masterUnavailable ? tracking?.effectiveUpdatedAt : report.updatedAt) || report.createdAt || null,
-    currentStage: masterUnavailable
-      ? 'Estado del expediente maestro no disponible'
-      : normalizePublicStageName(rawEffectiveStatus),
-    officialStatus: masterUnavailable ? 'Estado del maestro no disponible' : (rawEffectiveStatus || 'Estado no disponible'),
-    isJointAttention: isJoint,
-    masterTicket: isJoint ? (tracking?.masterTicket || null) : null,
-    masterUnavailable,
-    timeline: buildPublicTimeline(report, tracking),
-  };
+  return buildPublicTicketView(report, {}, tracking);
 }

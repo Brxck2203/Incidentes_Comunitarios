@@ -2,11 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { lookupPublicTicket } from '../services/publicTicketTracking.js';
 import { subscribeToReportChanges } from '../services/reportNotifications.js';
+import Evidence from '../components/Evidence.jsx';
+import './PublicLookupOutcome.css';
 
 function formatDateTime(value) {
   if (!value) return 'No disponible';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'No disponible' : date.toLocaleString('es-CR');
+}
+
+function isDisplayablePhoto(photo) {
+  return typeof Blob !== 'undefined'
+    && photo instanceof Blob
+    && photo.size > 0
+    && photo.type.startsWith('image/');
 }
 
 export default function PublicLookupPage() {
@@ -172,6 +181,42 @@ export default function PublicLookupPage() {
                 </p>
               )}
             </div>
+          )}
+
+          {result.outcome?.type === 'dismissed' && (
+            <section className="public-outcome" aria-labelledby="public-outcome-title">
+              <h3 id="public-outcome-title">Dictamen técnico</h3>
+              <dl>
+                <div>
+                  <dt>Causal de desestimación</dt>
+                  <dd>{result.outcome.cause || 'No disponible'}</dd>
+                </div>
+                <div>
+                  <dt>Explicación</dt>
+                  <dd>{result.outcome.explanation || 'No se registró una explicación técnica adicional.'}</dd>
+                </div>
+                <div>
+                  <dt>Fecha del dictamen</dt>
+                  <dd>{formatDateTime(result.outcome.at)}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
+
+          {result.outcome?.type === 'closed' && (
+            <section className="public-outcome" aria-labelledby="public-outcome-title">
+              <h3 id="public-outcome-title">Respaldo de cierre</h3>
+              {result.outcome.department && (
+                <p><strong>Dependencia responsable:</strong> {result.outcome.department}</p>
+              )}
+              <p><strong>Nota técnica:</strong> {result.outcome.note || 'No se registró una nota técnica de cierre.'}</p>
+              <p><strong>Fecha de cierre:</strong> {formatDateTime(result.outcome.at)}</p>
+              {result.outcome.photos.some(isDisplayablePhoto) ? (
+                <Evidence photos={result.outcome.photos.filter(isDisplayablePhoto)} />
+              ) : (
+                <p role="status">No hay una fotografía final válida disponible para este cierre.</p>
+              )}
+            </section>
           )}
 
           <h3>Línea de tiempo de etapas completadas</h3>
