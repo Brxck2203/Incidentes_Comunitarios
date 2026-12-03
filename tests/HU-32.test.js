@@ -20,9 +20,9 @@ test('HU-32: solicita el enlace en el buzón simulado, cambia la contraseña y p
   const { dbs } = setupMultiDbEnvironment();
   const citizen = {
     email: `ciudadano-${crypto.randomUUID()}@example.local`,
-    password: `Tmp-${crypto.randomUUID()}`,
+    password: crypto.randomUUID(),
   };
-  const newPassword = `Tmp-${crypto.randomUUID()}`;
+  const newPassword = crypto.randomUUID();
   const now = '2026-03-05T12:00:00.000Z';
 
   await registerCitizenAccount(citizen, { now, iterations: 100 });

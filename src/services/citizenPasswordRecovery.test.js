@@ -21,7 +21,7 @@ import { setupMultiDbEnvironment } from '../../tests/helpers/multiDbIndexedDB.js
 function createCitizenCredentials() {
   return {
     email: `ciudadano-${crypto.randomUUID()}@example.local`,
-    password: `Tmp-${crypto.randomUUID()}`,
+    password: crypto.randomUUID(),
   };
 }
 
@@ -65,7 +65,7 @@ test('requestPasswordReset devuelve una respuesta genérica y guarda solo el has
 test('resetPasswordWithToken invalida el enlace anterior, cambia la credencial y permite iniciar sesión una sola vez', async () => {
   const { dbs } = setupMultiDbEnvironment();
   const citizen = createCitizenCredentials();
-  const nextPassword = `Tmp-${crypto.randomUUID()}`;
+  const nextPassword = crypto.randomUUID();
   const now = '2026-03-02T10:00:00.000Z';
   await registerCitizenAccount(citizen, { now, iterations: 100 });
 
@@ -124,7 +124,7 @@ test('resetPasswordWithToken rechaza enlaces vencidos, contraseñas inválidas y
   await registerCitizenAccount(citizen, { now, iterations: 100 });
   await requestPasswordReset(citizen.email, { now });
   const token = getTokenFromMailbox();
-  const validPassword = `Tmp-${crypto.randomUUID()}`;
+  const validPassword = crypto.randomUUID();
 
   await assert.rejects(
     resetPasswordWithToken({
